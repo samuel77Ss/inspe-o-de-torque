@@ -56,6 +56,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc)}
 .trg{display:grid;grid-template-columns:1fr 0.8fr 1.1fr;gap:8px}.trg label{display:flex;flex-direction:column;gap:4px}.trg small,.trs{font-size:11.5px;color:var(--muted)}.trg input,.trg select{width:100%;box-sizing:border-box}
 i.auto{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:5px;background:#0F2418;color:#5BD08F;margin-left:4px}
 .it .st.ne{background:#5FA8FF}
+.fclr{display:block;width:100%;margin:2px 0 10px;padding:10px;border-radius:12px;border:1px solid rgba(212,175,106,.45);background:rgba(212,175,106,.08);color:#E2C48F;font-size:13.5px;font-weight:600}
 .chip.ne{border-color:rgba(95,168,255,.45);color:#8CC0FF}.chip.ne.on{background:#0E1E33;border-color:#5FA8FF;color:#8CC0FF}.nel{color:#8CC0FF}
 .nebox{border:1px solid rgba(95,168,255,.55);background:#0C1A2C;border-radius:12px;padding:12px;margin-bottom:12px;color:#CFE3FF}.nebox b{color:#8CC0FF;font-size:14px}.nebox p{margin:6px 0;font-size:13.5px;line-height:1.45}.nebox small{color:#8FA8C8;font-size:12px}
 .neb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px dashed rgba(95,168,255,.45);background:transparent;color:#8CC0FF;font-size:13.5px;font-weight:600}
@@ -710,6 +711,7 @@ function renderMain(){
     <div class="filters">
       <select id="fdes"></select><select id="felev"></select><select id="ffila"></select><select id="feixo"></select>
     </div>
+    <button class="fclr hide" id="fclr">✕ Limpar filtros <span id="fclrn"></span></button>
     <div class="chips" id="chips">
       <button class="chip" data-st="pend">Pendentes</button><button class="chip" data-st="ok">Com baixa</button><button class="chip" data-st="">Todas</button><button class="chip ne" data-st="ne" id="chipne">Não executadas</button><button class="chip cf" data-st="cf" id="chipcf">⚠ Conferir</button><button class="chip selb" id="bsel">☐ Selecionar</button>
     </div>
@@ -720,6 +722,7 @@ function renderMain(){
   ['des','elev','fila','eixo'].forEach(k=>$('#f'+k).onchange=e=>{ F[k]=e.target.value; if(k==='des'){F.elev=F.fila=F.eixo=''; P.fdes=F.des; saveP();} page=1; fillFilters(); renderList(); });
   document.querySelectorAll('.chip[data-st]').forEach(c=>c.onclick=()=>{ F.st=c.dataset.st; P.fst=F.st; saveP(); page=1; renderList(); });
   $('#bsel').onclick=()=>{ selMode=!selMode; SEL.clear(); LF=null; renderList(); };
+  $('#fclr').onclick=()=>{ F.des=F.elev=F.fila=F.eixo=F.q=''; F.st='pend'; P.fdes=''; P.fst='pend'; saveP(); $('#q').value=''; page=1; fillFilters(); renderList(); toast('Filtros limpos.'); };
   $('#sync').onclick=e=>{ e.stopPropagation(); $('#menu').classList.toggle('on'); };
   document.addEventListener('click',()=>$('#menu')&&$('#menu').classList.remove('on'));
   $('#who').innerHTML=`<b style="color:var(--ink)">${esc(CLOUD.user.nome)}</b><br>${esc(CLOUD.user.email)}`;
@@ -753,6 +756,7 @@ function renderList(){
     : `<div class="empty">Nenhuma junta com esses filtros.</div>`;
   document.querySelectorAll('#list .ed').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const it=+e.dataset.ed; openJ(it); renderCorr(byItem.get(it)); });
   document.querySelectorAll('#list .it').forEach(b=>b.onclick=()=>{ const it=+b.dataset.i; if(!selMode) return openJ(it); if(INSP[it]) return toast('Essa junta já tem baixa.'); if(NE[it]) return toast('Essa junta está como não executada – justificada.'); SEL.has(it)?SEL.delete(it):SEL.add(it); renderList(); });
+  { const n=['des','elev','fila','eixo','q'].filter(k=>F[k]).length+(F.st!=='pend'?1:0), b=$('#fclr'); if(b){ b.classList.toggle('hide',!n); $('#fclrn').textContent=n?'('+n+')':''; } }
   renderSelBar(); const cc=$('#chipcf'); if(cc) cc.textContent='⚠ Conferir · '+fmt(J.filter(isPend).length); const cn=$('#chipne'); if(cn){ const nn=Object.keys(NE).length; cn.textContent='Não executadas'+(nn?' · '+nn:''); }
   const m=$('#more'); if(m) m.onclick=()=>{page++; renderList();};
   const tot=J.length, ok=J.filter(j=>INSP[j.item]).length;
@@ -1053,7 +1057,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.11.28-1024'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.11.28-1038'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
