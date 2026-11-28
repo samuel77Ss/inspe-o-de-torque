@@ -159,6 +159,7 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;cursor:point
 .ciedit{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);vertical-align:middle;cursor:pointer}.ciedit:hover{color:#D4AF6A;border-color:#6B5530}.ciedit svg{width:14px;height:14px}
 @media (max-width:1100px){.cigrid{grid-template-columns:1fr;overflow:auto}.ci3dw{min-height:420px}}
 .pill.pend{background:var(--pendbg);color:var(--pend)}
+.pill.ne{background:rgba(79,155,255,.14);color:#8CC0FF}
 .tri{width:16px;height:16px;vertical-align:-3px;margin-right:4px;flex:none}.cfl{color:#F5B342}.crl{color:#47B27A}
 .cflist{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow:auto}.cfit{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:var(--panel)}
 .cfit .r{display:flex;justify-content:space-between;gap:10px}.cfit .b{display:flex;gap:6px;margin-top:8px}
@@ -602,7 +603,7 @@ window.PFX&&window.PFX.dim(true);</script>
             <label>Nº do relatório<select id="bxf-rel"></select></label>
             <label>Inspetor<select id="bxf-insp"></select></label>
             <div class="r2"><label>De<input type="date" id="bxf-de"></label><label>Até<input type="date" id="bxf-ate"></label></div>
-            <label class="ck"><input type="checkbox" id="bxf-pend"> Mostrar pendentes em laranja</label>
+            <label class="ck"><input type="checkbox" id="bxf-pend"> Mostrar pendentes em laranja</label><div class="muted" style="font-size:12px;margin-top:4px"><span style="color:#4F9BFF">●</span> Azul: não executada – justificada</div>
             <div class="btns"><button class="btn sm" id="bxf-fit">Enquadrar baixas</button><button class="btn sm" id="bxf-list">Ver na lista</button></div>
             <div class="muted" id="bxn-info" style="font-size:11.5px"></div>
           </div>
@@ -667,7 +668,7 @@ window.PFX&&window.PFX.dim(true);</script>
         <select id="f-elev"></select>
         <select id="f-fila"></select>
         <select id="f-status">
-          <option value="">Todos os status</option><option>Pendente</option><option>Inspecionado</option><option value="__cf">⚠ Pendentes de conferência</option><option value="__corr">Conferidas / corrigidas no campo</option>
+          <option value="">Todos os status</option><option>Pendente</option><option>Inspecionado</option><option value="Não executada">Não executada – justificada</option><option value="__cf">⚠ Pendentes de conferência</option><option value="__corr">Conferidas / corrigidas no campo</option>
         </select>
         <select id="f-qtd"><option value="">Qtd. de parafusos: todas</option><option value="def">Com qtd. definida</option><option value="nd">Sem qtd. (conferir)</option></select>
         <select id="f-diam"><option value="">Todas as bitolas</option></select>
@@ -795,11 +796,18 @@ window.PFX&&window.PFX.dim(true);</script>
       <div class="cibox"><b>Validação</b><div id="ci-val"></div></div>
       <div class="cibox"><b>Resumo das alterações</b><div class="cisum" id="ci-sum"></div></div>
       <div class="cibox"><label class="cil"><span>Quantidade de parafusos da junta</span><input type="number" id="ci-qtd" min="1" inputmode="numeric"></label>
-        <label class="cil"><span>Justificativa (obrigatória)</span><textarea id="ci-mot" rows="2" placeholder="O que foi conferido (desenho, campo, modelo)"></textarea></label></div>
+        <label class="cil"><span>Justificativa (opcional)</span><textarea id="ci-mot" rows="2" placeholder="O que foi conferido (desenho, campo, modelo)"></textarea></label></div>
       <button class="btn primary" id="ci-go">Validar e aplicar correção</button>
       <div class="cibox"><b>Histórico desta junta</b><div id="ci-hist" class="muted" style="font-size:12.5px;line-height:1.5"></div></div>
     </div>
   </div>
+</div>
+<div class="modal" id="m-ne">
+  <div class="hd"><h3>Justificar não execução</h3><button class="x" data-close>×</button></div>
+  <div class="bd"><div id="ne-info" class="muted" style="font-size:13px;margin-bottom:10px"></div>
+    <div class="note" style="margin-bottom:10px">A junta <b>não é excluída</b>: continua no sistema, no 3D (em azul) e nos relatórios, marcada como <b>Não executada – justificada</b>, e deixa de contar como pendência.</div>
+    <label class="f">Motivo da não execução (obrigatório)<textarea id="ne-mot" rows="3" placeholder="Ex.: Peça não utilizada devido à alteração do projeto"></textarea></label></div>
+  <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="ne-go">Confirmar</button></div>
 </div>
 <div class="modal" id="m-novo">
   <div class="hd"><h3>Novo relatório</h3><button class="x" data-close>×</button></div>
@@ -2760,7 +2768,11 @@ applyCorr();
 // Junta sem marca na peça principal (ex.: TAG não legível) aceita a marca em qualquer posição.
 function markOK(j,w,ws){ return String(j.tagj).toLowerCase().includes(w); }
 const CIPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
-function cfBadge(j){ return isPend(j)?TRI:CORR[j.item]?CHK:''; }
+function openNE(it){ const j=byItem.get(it); closeM(); $('#ne-info').innerHTML=`Item <b>${it}</b> · ${esc(j.tagj)}<br>El. ${esc(j.elev)} · Fila ${esc(j.fila)} · Eixo ${esc(j.eixo)}`; $('#ne-mot').value=''; openM('#m-ne');
+  $('#ne-go').onclick=async()=>{ const m=$('#ne-mot').value.trim(); if(m.length<5){ $('#ne-mot').focus(); return toast('Descreva o motivo da não execução.'); }
+    try{ await CLOUD.setNE(it,m,'escritorio'); NE[it]={motivo:m,nome:CLOUD.user?CLOUD.user.nome:'',quando:new Date().toISOString()}; closeM(); refresh(); toast('Junta marcada como não executada – justificada.'); }catch(e){ toast('Não foi possível salvar: '+(e.code||e.message)); } }; }
+window.openNE=openNE;
+function cfBadge(j){ if(NE[j.item]) return '<svg class="tri" viewBox="0 0 24 24" fill="none" stroke="#5FA8FF" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="Não executada – justificada"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>'; return isPend(j)?TRI:CORR[j.item]?CHK:''; }
 let S = load();   // { insp: {item:{s,d,i,r,t,o,at,tm,tq}}, tm:[...] }
 const tmFromBase=a=>({n:a[0],desc:a[1],emin:a[2],emax:a[3],res:a[4],fab:a[5],mod:a[6],per:a[7],cal:a[8],val:a[9],stt:a[10],cert:a[11],emp:a[12]||'LOCMAIS'});
 if(!S.tm) S.tm = TM_BASE.map(tmFromBase);
@@ -2785,7 +2797,8 @@ function normT(t){ return t==='OK'?'Aprovado': t==='Não OK'?'Reprovado': t; }
 const isRep=v=>!!v&&(v.t==='Reprovado'||v.t==='Não OK'), isApr=v=>!!v&&(v.t==='Aprovado'||v.t==='OK');
 function load(){ try{ const x=JSON.parse(localStorage.getItem(KEY)); if(x&&x.insp){ Object.values(x.insp).forEach(v=>{ v.t=normT(v.t); }); return x; } }catch(e){} return {insp:{}}; }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); $('#saved').textContent='Salvo neste computador · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ $('#saved').textContent='Atenção: não foi possível salvar no navegador – faça backup'; } }
-const st = j=> S.insp[j.item]? 'Inspecionado':'Pendente';
+let NE={}; // não execução justificada
+const st = j=> S.insp[j.item]? 'Inspecionado' : NE[j.item]? 'Não executada':'Pendente';
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),3200); }
 
 // ---------- navegação ----------
@@ -2833,14 +2846,14 @@ function renderCharts(){
 }
 function renderPainel(){
   $('#p-alert').innerHTML=alertHtml(); const n1=J.filter(j=>(!isMan(j)&&diams(j).some(d=>(TQ.get(d)?.min||0)>maxEscala()))).length; if(n1) $('#p-alert').innerHTML+=`<div class="note warn" style="margin-top:8px"><b>${fmt(n1)} juntas</b> têm parafuso com torque acima da escala dos torquímetros cadastrados (até ${maxEscala()} N·m) – ver Torquímetros.</div>`; updBadge();
-  const t=J.length, ok=J.filter(j=>S.insp[j.item]).length, pt=J.reduce((a,j)=>a+(j.qtd||0),0), pok=J.reduce((a,j)=>a+(S.insp[j.item]&&j.qtd?j.qtd:0),0), nd=J.filter(j=>!j.qtd).length;
+  const t=J.length, ok=J.filter(j=>S.insp[j.item]).length, ne=J.filter(j=>!S.insp[j.item]&&NE[j.item]).length, pt=J.reduce((a,j)=>a+(j.qtd||0),0), pok=J.reduce((a,j)=>a+(S.insp[j.item]&&j.qtd?j.qtd:0),0), nd=J.filter(j=>!j.qtd).length;
   const p=pct(ok,t), C=2*Math.PI*62;
   $('#donut').innerHTML=`<div class="donut"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="rgba(155,162,172,.14)" stroke-width="14"/><circle cx="75" cy="75" r="62" fill="none" stroke="url(#dg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C*p/100} ${C}"/><defs><linearGradient id="dg"><stop offset="0" stop-color="#8E6B3E"/><stop offset="1" stop-color="#E2C99A"/></linearGradient></defs></svg><div class="c"><div><b>${p.toFixed(1)}%</b><small>concluído</small></div></div></div>
-    <div class="dl"><div><i style="background:#C9A46E"></i>Baixadas <b>${fmt(ok)}</b></div><div><i style="background:rgba(143,163,196,.4)"></i>Pendentes <b>${fmt(t-ok)}</b></div><div class="muted" style="font-size:12px">${new Set(J.map(j=>j.des)).size} desenhos · ${new Set(J.map(j=>j.des+j.vista)).size} vistas</div></div>`;
+    <div class="dl"><div><i style="background:#C9A46E"></i>Baixadas <b>${fmt(ok)}</b></div><div><i style="background:rgba(143,163,196,.4)"></i>Pendentes <b>${fmt(t-ok-ne)}</b></div>${ne?`<div><i style="background:#5FA8FF"></i>Não executadas – justificadas <b>${fmt(ne)}</b></div>`:''}<div class="muted" style="font-size:12px">${new Set(J.map(j=>j.des)).size} desenhos · ${new Set(J.map(j=>j.des+j.vista)).size} vistas</div></div>`;
   const K=(cls,ic,l,v,s)=>`<div class="kpi ${cls}"><div class="ic">${ic}</div><div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div></div>`;
   $('#kpis').innerHTML = K('', IC.bolt.replace('<svg','<svg'), 'Ligações mapeadas', fmt(t), 'Pipe Rack Trecho 1 · CWA 12')
     + K('ok', IC.check.replace('<svg','<svg style="color:var(--ok)"'), 'Baixadas', fmt(ok), `${pct(ok,t).toFixed(1)}% do total`)
-    + K('pend', IC.clock, 'Pendentes', fmt(t-ok), `${pct(t-ok,t).toFixed(1)}% do total`)
+    + K('pend', IC.clock, 'Pendentes', fmt(t-ok-ne), `${pct(t-ok-ne,t).toFixed(1)}% do total${ne?` · ${fmt(ne)} não executada(s) justificada(s)`:''}`)
     + K('', IC.gauge, 'Parafusos baixados', `${fmt(pok)} <span style="font-size:14px;color:var(--muted)">/ ${fmt(pt)}</span>`, `${fmt(nd)} ligações sem qtd. definida`);
   renderCharts();
   $('#p-des').innerHTML = group('des').sort((a,b)=>a.k.localeCompare(b.k)).map(g=>progRow(g.k.replace('DF-C-0415-13-59800-','Desenho '),g,'des|'+g.k)).join('');
@@ -2895,7 +2908,7 @@ function renderTable(){
   applyFilters(); renderHead(); const q0=$('#q').value.trim().toLowerCase(), words=q0? q0.split(/\s+/):[];
   const pages=Math.max(1,Math.ceil(filtered.length/PER)); if(page>=pages) page=pages-1;
   const rows=filtered.slice(page*PER,page*PER+PER);
-  $('#tbody').innerHTML = rows.length? rows.map(j=>{ const v=S.insp[j.item]; const s=v?'<span class="pill ok">Inspecionado</span>':'<span class="pill pend">Pendente</span>';
+  $('#tbody').innerHTML = rows.length? rows.map(j=>{ const v=S.insp[j.item]; const s=v?'<span class="pill ok">Inspecionado</span>':NE[j.item]?`<span class="pill ne" title="${esc(NE[j.item].motivo)}">Não executada</span>`:'<span class="pill pend">Pendente</span>';
     return `<tr data-i="${j.item}" class="${sel.has(j.item)?'sel':''}">
       <td class="c"><input type="checkbox" ${sel.has(j.item)?'checked':''}></td>
       <td class="c muted" style="white-space:nowrap" title="${esc(isPend(j)?'Conferir: '+cfMot(j):CORR[j.item]?(CORR[j.item].tipo==='corrigida'?'Corrigida':'Confirmada')+' no campo por '+(CORR[j.item].nome||''):'')}">${cfBadge(j)}${j.item}<button class="ciedit" data-ci="${j.item}" title="Correção inteligente da ligação" aria-label="Corrigir ligação do item ${j.item}">${CIPEN}</button></td><td>${esc(j.dshort)}</td><td>${esc(j.vista)}</td><td>${esc(j.elev)}</td><td>${esc(j.fila)}</td><td>${esc(j.eixo)}</td>
@@ -2908,7 +2921,8 @@ function renderTable(){
     cb.onclick=e=>{ e.stopPropagation(); cb.checked?sel.add(it):sel.delete(it); tr.classList.toggle('sel',cb.checked); updActions(); };
     tr.onclick=e=>{ if(e.target.closest('.ciedit')){ e.stopPropagation(); return openCI(it); } openDet(it); }; });
   const okF=filtered.filter(j=>S.insp[j.item]).length;
-  $('#info').innerHTML = `<b>${fmt(filtered.length)}</b> juntas · ${fmt(okF)} inspecionadas · ${fmt(filtered.length-okF)} pendentes`;
+  const neF=filtered.filter(j=>!S.insp[j.item]&&NE[j.item]).length;
+  $('#info').innerHTML = `<b>${fmt(filtered.length)}</b> juntas · ${fmt(okF)} inspecionadas · ${fmt(filtered.length-okF-neF)} pendentes${neF?` · ${fmt(neF)} não executada(s) – justificada(s)`:''}`;
   $('#pginfo').textContent = `Página ${page+1} de ${pages}`; $('#prev').disabled=page===0; $('#next').disabled=page>=pages-1;
   updActions();
 }
@@ -2982,13 +2996,16 @@ $('#b-pend').onclick=()=>{ const arr=[...sel].filter(i=>S.insp[i]); confirmBox('
 function openDet(it){
   const j=byItem.get(it), v=S.insp[it];
   $('#md-title').innerHTML = `${esc(tagMain(j))} <span class="muted" style="font-weight:400">/ ${esc(tagRest(j))}</span>`;
-  const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],['Vista',j.vista],['Elevação',j.elev],['Fila',j.fila],['Eixo',j.eixo],['TAG peça',j.peca],['Ligação',j.lig],['Junção',j.tagj],['Tipo de ligação',j.tipo],['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Status',v?'<span class="pill ok">Inspecionado</span>':'<span class="pill pend">Pendente</span>']];
+  const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],['Vista',j.vista],['Elevação',j.elev],['Fila',j.fila],['Eixo',j.eixo],['TAG peça',j.peca],['Ligação',j.lig],['Junção',j.tagj],['Tipo de ligação',j.tipo],['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Status',v?'<span class="pill ok">Inspecionado</span>':NE[it]?'<span class="pill ne">Não executada – justificada</span>':'<span class="pill pend">Pendente</span>']];
   if(v) kv.push(['Data da inspeção',dBR(v.d)],['Inspetor',v.i||'—'],['Nº relatório',v.r||'—'],['Torquímetro',v.tm? v.tm+(tmBy(v.tm)?' · escala '+escTxt(tmBy(v.tm))+' · cert. '+tmBy(v.tm).cert:''):'—'],['Torque aplicado',v.tq!=null&&v.tq!==''? v.tq+' N·m':'—'],['Torque',v.t||'—'],['Obs. inspeção',v.o||'—']);
+  if(NE[it]) kv.push(['Não execução', `<span class="pill ne">Não executada – justificada</span><br>${esc(NE[it].motivo)}<br><span class="muted">${esc(NE[it].nome||NE[it].por||'')} · ${dtBR2(NE[it].quando)}</span>`]);
   if(CORR[it]){ const c=CORR[it]; kv.push(['Conferência', `${c.tipo==='corrigida'?'Corrigida':'Confirmada'} no campo por ${c.nome||c.por||''} em ${dtBR2(c.quando)}`]); if(c.tipo==='corrigida'&&c.ant) kv.push(['Antes da correção', `${c.ant.qtd??'—'} parafusos · ${c.ant.tagj||''}`]); if(c.grupos&&c.grupos.length) kv.push(['Grupos', c.grupos.map(g=>g[0]+' = '+g[1]).join(' · ')]); if(c.motivo) kv.push(['Motivo',c.motivo]); }
   else if(j.cf) kv.push(['Conferência','<span class="pill pend">⚠ Pendente – '+esc(cfMot(j))+'</span>']);
   $('#md-kv').innerHTML = kv.map(([a,b])=>`<div>${a}</div><div>${typeof b==='string'&&b.startsWith('<span')?b:esc(b)}</div>`).join('');
   $('#md-ft').innerHTML = `<button class="btn" id="d-ci">${CIPEN} Corrigir ligação</button>` + (v? '<button class="btn" id="d-pend">Voltar para pendente</button><button class="btn primary" data-close2>Fechar</button>' : '<button class="btn" data-close2>Fechar</button><button class="btn okb" id="d-insp">Marcar como inspecionado</button>');
   $('#d-ci').onclick=()=>openCI(it);
+  if(!v){ const b=document.createElement('button'); b.className='btn'; b.id='d-ne'; b.style.color='#8CC0FF'; b.textContent=NE[it]?'Desfazer não execução':'Justificar não execução'; $('#md-ft').prepend(b);
+    b.onclick=()=>{ if(NE[it]) confirmBox('Desfazer justificativa',`O item ${it} volta a ser pendente.`,async()=>{ try{ await CLOUD.delNE(it,'escritorio'); delete NE[it]; refresh(); toast('Justificativa desfeita.'); }catch(e){ toast('Não foi possível: '+(e.code||e.message)); } }); else openNE(it); }; }
   $('#md-ft').querySelectorAll('[data-close2]').forEach(b=>b.onclick=closeM);
   if(v) $('#d-pend').onclick=()=>{ closeM(); confirmBox('Voltar para pendente','Remover a inspeção desta junta?',()=>{ delete S.insp[it]; save(); renderTable(); toast('Junta voltou para pendente.'); }); };
   else $('#d-insp').onclick=()=>{ closeM(); openInsp([it]); };
@@ -3058,7 +3075,7 @@ $('#exp-xlsx').onclick=async()=>{ try{
     {h:22,c:pad([`Exportado do sistema de Baixa de Torque em ${quando}   ·   ${fmt(J.length)} juntas   ·   ${fmt(nIns)} inspecionadas (${(pct*100).toFixed(1).replace('.',',')}%)   ·   ${fmt(J.length-nIns)} pendentes`],'sub')},
     {h:42,c:HDR.map((h,i)=>[h,i>=20?'hdI':'hd'])}];
   J.forEach((j,k)=>{ const v=S.insp[j.item], z=k%2?'z':'', tt=v&&v.tm?tmBy(v.tm):null;
-    const vals=[j.item,12,j.des,j.vista,j.elev,j.fila,j.eixo,j.peca,j.lig,j.tagj,j.tipo,j.qtd,j.diam||null,j.comp||null,j.diam?torqueTxt(j):null,j.diam?torqueTxt(j,1):null,j.bsrc||null,j.spec||null,j.fonte,j.obs||null,v?'Inspecionado':'Pendente',v&&v.d?xSerial(v.d):null,v?v.i:null,v?v.r:null,v?v.tm||null:null,tt?escTxt(tt):null,tt?tt.cert:null,v&&v.tq!=null&&v.tq!==''?Number(v.tq):null,v?v.t:null,v?v.o:null,v?v.e||null:null];
+    const vals=[j.item,12,j.des,j.vista,j.elev,j.fila,j.eixo,j.peca,j.lig,j.tagj,j.tipo,j.qtd,j.diam||null,j.comp||null,j.diam?torqueTxt(j):null,j.diam?torqueTxt(j,1):null,j.bsrc||null,j.spec||null,j.fonte,NE[j.item]&&!v?((j.obs?j.obs+' · ':'')+'Não executada – justificada: '+NE[j.item].motivo+' ('+(NE[j.item].nome||'')+', '+dtBR2(NE[j.item].quando)+')'):(j.obs||null),v?'Inspecionado':NE[j.item]?'Não executada – justificada':'Pendente',v&&v.d?xSerial(v.d):null,v?v.i:null,v?v.r:null,v?v.tm||null:null,tt?escTxt(tt):null,tt?tt.cert:null,v&&v.tq!=null&&v.tq!==''?Number(v.tq):null,v?v.t:null,v?v.o:null,v?v.e||null:null];
     rows.push({h:18,c:vals.map((x,i)=>{ const K=KIND[i];
       if(K==='ST') return [x, v?'ok':'pd'];
       if(K==='RES') return [x, !x?'c'+z: isRep(v)?'bad':'ok'];
@@ -3537,7 +3554,7 @@ function wsConnCard(){
     return;
   }
   const v=S.insp[j.item], has3d=(rowInst.get(j.item)||new Set()).size>0;
-  $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Conexão selecionada <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${v?'<span class="pill ok">Baixado</span>':'<span class="pill pend">Pendente</span>'}<button class="clrsel" onclick="wsClearSel()" title="Limpar seleção (Esc)">✕ Limpar</button></span></div>
+  $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Conexão selecionada <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${v?'<span class="pill ok">Baixado</span>':NE[j.item]?'<span class="pill ne">Não executada</span>':'<span class="pill pend">Pendente</span>'}<button class="clrsel" onclick="wsClearSel()" title="Limpar seleção (Esc)">✕ Limpar</button></span></div>
     <div class="tagbig">${esc(tagMain(j,WS.words))}<button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt">Ligação com: ${esc(tagRest(j,WS.words))}</div>
     <div class="cgrid">
       <div class="full"><small>Tipo</small>${esc(j.tipo)}</div>
@@ -3766,7 +3783,7 @@ function m3Recolor(){
   const dim=M3.highlighted.size>0;
   for(let e=0;e<M3.el.length;e++){
     const a=M3.elInst[e], ra=M3.REP.get(a); let c=TYPECOL[M3.el[e][1]]||[0.5,0.55,0.65];
-    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.62,0.80,0.36] : k==='pd'? [0.86,0.52,0.22] : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=(M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
+    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.62,0.80,0.36] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=(M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
     if(M3.highlighted.has(a)) c=(M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31];
     else if(dim) c=[c[0]*0.40,c[1]*0.40,c[2]*0.42];
     m3SetElColor(e,c);
@@ -3806,14 +3823,16 @@ function bxApply(fit){
   const rows=bxRows(), showP=$('#bxf-pend').checked, pend=showP? J.filter(j=>!S.insp[j.item]) : [];
   BX.rows=rows; BX.instSt=new Map();
   // pinta só a peça da baixa (ocorrência exata); apoios, talas e peças repetidas sem baixa ficam na cor normal
-  pend.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null && !BX.instSt.has(a)) BX.instSt.set(a,'pd'); });
+  const neRows=J.filter(j=>NE[j.item]&&!S.insp[j.item]);
+  pend.forEach(j=>{ if(NE[j.item]) return; const a=mainInst.get(j.item); if(a!=null && !BX.instSt.has(a)) BX.instSt.set(a,'pd'); });
+  neRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'ne'); });
   rows.forEach(j=>{ const a=mainInst.get(j.item); if(a==null) return; const falta=(mainRows.get(a)||[]).some(i=>!S.insp[i]); BX.instSt.set(a, falta?'pc':'ok'); });
   const T=M3.T, mk=M3.mk, m4=new T.Matrix4(), cG=new T.Color(0x1FD86A), cO=new T.Color(0xF5B342); let n=0; M3.mkItems=[]; let sem=0;
   const MKN=mk.instanceMatrix.count, B=M3.bolts, usado=new Set();
   const put=(j,col)=>{ let ok=false; (j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(!c) return; c[0].forEach(bi=>{ ok=true; if(n>=MKN||usado.has(bi)) return; usado.add(bi); m4.makeTranslation(B[bi*3],B[bi*3+1],B[bi*3+2]); mk.setMatrixAt(n,m4); mk.setColorAt(n,col); M3.mkItems[n]=j.item; n++; }); }); return ok; };
-  rows.forEach(j=>{ if(!put(j,cG)) sem++; }); pend.forEach(j=>put(j,cO));
+  rows.forEach(j=>{ if(!put(j,cG)) sem++; }); pend.forEach(j=>{ if(!NE[j.item]) put(j,cO); }); const cB=new T.Color(0x4F9BFF); neRows.forEach(j=>put(j,cB));
   mk.count=n; mk.instanceMatrix.needsUpdate=true; if(mk.instanceColor) mk.instanceColor.needsUpdate=true;
-  $('#bxn-ok').textContent=fmt(rows.length); $('#bxn-pd').textContent=fmt(J.filter(j=>!S.insp[j.item]).length);
+  $('#bxn-ok').textContent=fmt(rows.length); $('#bxn-pd').textContent=fmt(J.filter(j=>!S.insp[j.item]&&!NE[j.item]).length);
   const bolts=rows.reduce((a,j)=>a+(j.qtd||0),0);
   $('#bxn-info').innerHTML = rows.length? `${fmt(bolts)} parafusos nas ligações baixadas do filtro.${sem?`<br>${fmt(sem)} baixa(s) sem vínculo no 3D (não aparecem no modelo).`:''}<br>Clique num parafuso verde para abrir a conexão.` : (Object.keys(S.insp).length? 'Nenhuma baixa com esses filtros.' : 'Nenhuma baixa registrada ainda. Dê baixa numa conexão e ela aparece aqui em verde.');
   document.querySelectorAll('#vlegend .lp').forEach(e=>e.style.display=showP?'':'none');
@@ -4014,7 +4033,7 @@ function renderCI(){
 }
 function ciApply(){
   const j=byItem.get(CI.item), s=CI._save; if(s.val.some(v=>v[0]==='err')) return toast('Corrija os itens em vermelho antes de aplicar.');
-  const m=$('#ci-mot').value.trim(); if(m.length<5){ $('#ci-mot').focus(); return toast('Escreva a justificativa da correção.'); }
+  const m=$('#ci-mot').value.trim();
   const warn=s.val.filter(v=>v[0]==='warn').length;
   confirmBox('Aplicar correção',`Item ${CI.item}: ${s.comp} · ${CI.qtd} parafusos.${warn?` Há ${warn} aviso(s) – confira antes.`:''} A versão anterior fica no histórico.`,async()=>{
     const v={tipo:'corrigida',qtd:Number(CI.qtd),tagj:s.comp,diam:CI.diam,comp:CI.comp,lig:s.tl,motivo:m,
@@ -4110,6 +4129,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
       if(lastTm===null) setTimeout(()=>{ if(lastTm===null){ lastTm=JSON.stringify(S.tm); CLOUD.setTm(S.tm).catch(()=>{}); } },2500);
       cloudLabel(); refresh();
     },
+    onNE:m=>{ NE={}; Object.entries(m||{}).forEach(([k,v])=>NE[+k]=v); if(WS.statusColors) bxApply(false); refresh(); },
     onCorr:m=>{ CORR={}; Object.entries(m||{}).forEach(([k,v])=>CORR[+k]=v); applyCorr(); const bc=$('#b-corr'); if(bc) bc.textContent='Correções de campo ('+Object.keys(CORR).length+')'; if(WS.corrLayer) m3CorrLayer(true); if($('#m-corr').classList.contains('on')) renderCorrList(); refresh(); },
     onTm:l=>{ if(Array.isArray(l)&&l.length){ S.tm=l; lastTm=JSON.stringify(l); const add=tmMergeBase(S.tm); saveLocal(); updBadge(); if(add){ lastTm=null; pushDiff(); } } },
     onStatus:e=>{ if(e) toast(e); cloudLabel(); }
@@ -4120,7 +4140,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.11.28-0955'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.11.28-1024'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();

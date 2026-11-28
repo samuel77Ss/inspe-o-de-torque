@@ -21,6 +21,14 @@ service cloud.firestore {
         && request.resource.data.por == request.auth.token.email;
       allow delete: if admin();            // desfazer correção: só administrador
     }
+    match /naoexec/{item} {
+      allow read: if logado();
+      allow create, update: if logado()
+        && request.resource.data.item is int
+        && request.resource.data.por == request.auth.token.email
+        && request.resource.data.motivo is string && request.resource.data.motivo.size() > 0;
+      allow delete: if admin() || (logado() && resource.data.por == request.auth.token.email);
+    }
     match /historico/{id} {
       allow read: if logado();
       allow create: if logado() && request.resource.data.por == request.auth.token.email;

@@ -9,7 +9,7 @@
   const DK = 'torque_demo_cloud_v1', UK = DK+'_user_'+location.pathname;
   const dLoad = ()=>{ try{ return JSON.parse(localStorage.getItem(DK))||{baixas:{},tm:null,users:{},log:[]}; }catch(e){ return {baixas:{},tm:null,users:{},log:[]}; } };
   const dSave = o=>localStorage.setItem(DK, JSON.stringify(o));
-  function demoEmit(){ const o=dLoad(); C.isAdmin=true; H.onBaixas && H.onBaixas(o.baixas); H.onCorr && H.onCorr(o.corr||{}); if(o.tm && H.onTm) H.onTm(o.tm); }
+  function demoEmit(){ const o=dLoad(); C.isAdmin=true; H.onBaixas && H.onBaixas(o.baixas); H.onCorr && H.onCorr(o.corr||{}); H.onNE && H.onNE(o.ne||{}); if(o.tm && H.onTm) H.onTm(o.tm); }
 
   // ---------------- FIREBASE ----------------
   let app, auth, db, unsubs=[];
@@ -33,6 +33,7 @@
         H.onBaixas && H.onBaixas(map, snap.metadata.fromCache);
         H.onStatus && H.onStatus();
       }, err=>{ H.onStatus && H.onStatus('Erro de acesso ao banco: '+err.code); }));
+      unsubs.push(FB.onSnapshot(FB.collection(db,'naoexec'), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); H.onNE && H.onNE(m); }, ()=>{}));
       unsubs.push(FB.onSnapshot(FB.collection(db,'correcoes'), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); H.onCorr && H.onCorr(m); }, ()=>{}));
       try{ const a=await FB.getDoc(FB.doc(db,'admins',u.uid)); C.isAdmin=a.exists(); }catch(e){ C.isAdmin=false; }
       unsubs.push(FB.onSnapshot(FB.doc(db,'config','torquimetros'), s=>{ if(s.exists() && H.onTm) H.onTm(s.data().lista||[]); }, ()=>{}));
@@ -90,6 +91,18 @@
     const log = { item:Number(item), acao:'correcao desfeita', por:C.user?C.user.email:'', origem:origem||'', quando:stamp() };
     if(C.mode==='firebase') return Promise.all([ FB.deleteDoc(FB.doc(db,'correcoes',String(item))), FB.addDoc(FB.collection(db,'historico'), log) ]);
     const o=dLoad(); if(o.corr) delete o.corr[String(item)]; o.log.push(log); dSave(o); setTimeout(demoEmit,0); return Promise.resolve();
+  };
+  // não execução justificada (peça prevista que não será executada – fica no sistema e no 3D, só muda a classificação)
+  C.setNE = function(item, motivo, origem){
+    const data={ item:Number(item), motivo:String(motivo||''), por:C.user?C.user.email:'', nome:C.user?C.user.nome:'', origem:origem||'', quando:stamp() };
+    const log={ item:Number(item), acao:'não execução justificada', por:data.por, origem:data.origem, quando:stamp(), dados:{motivo:data.motivo} };
+    if(C.mode==='firebase') return Promise.all([ FB.setDoc(FB.doc(db,'naoexec',String(item)),data), FB.addDoc(FB.collection(db,'historico'),log) ]);
+    const o=dLoad(); o.ne=o.ne||{}; o.ne[String(item)]=Object.assign(data,{quando:new Date().toISOString()}); o.log.push(log); dSave(o); setTimeout(demoEmit,0); return Promise.resolve();
+  };
+  C.delNE = function(item, origem){
+    const log={ item:Number(item), acao:'justificativa de não execução desfeita', por:C.user?C.user.email:'', origem:origem||'', quando:stamp() };
+    if(C.mode==='firebase') return Promise.all([ FB.deleteDoc(FB.doc(db,'naoexec',String(item))), FB.addDoc(FB.collection(db,'historico'),log) ]);
+    const o=dLoad(); if(o.ne) delete o.ne[String(item)]; o.log.push(log); dSave(o); setTimeout(demoEmit,0); return Promise.resolve();
   };
   // nomes dos usuários cadastrados (para inspetor / executante)
   C.listUsers = async function(){
