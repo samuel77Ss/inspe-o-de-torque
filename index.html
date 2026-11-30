@@ -3691,7 +3691,7 @@ function m3Build(meta,P,L,BP,BD){
   NEWI=new Set(meta.newInst||[]); GONEI=new Set(meta.goneInst||[]); MISSI=new Set(meta.missInst||[]);
   const T=THREE, cv=$('#cv'), wrap=$('#viewer');
   const renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(45,1,0.1,2000);
   scene.add(new T.HemisphereLight(0xf2efe8,0x2a2c30,1.05));
@@ -3706,8 +3706,7 @@ function m3Build(meta,P,L,BP,BD){
   for(let e=0;e<ne;e++){ vStart[e+1]=vStart[e]+vs[e]; tStart[e+1]=tStart[e]+ts[e]; }
   // chunks
   const CH=350, chunks=[], elChunk=new Int32Array(ne), elLocalV=new Uint32Array(ne);
-  const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-  const EDGEMAT=new T.LineBasicMaterial({color:0x1b1d22,transparent:true,opacity:.55}); const edgeLines=[];
+  const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
   const instEls=new Map(), instName={}, instType={}, elInst=new Int32Array(ne);
   for(let e=0;e<ne;e++){ const a=el[e][2]; elInst[e]=a; if(!instEls.has(a)) instEls.set(a,[]); instEls.get(a).push(e); if(!instName[a]||el[e][1]!=='Plate'){ instName[a]=el[e][0]; instType[a]=({Column:'Coluna',Beam:'Viga',Member:'Perfil / contraventamento',Plate:'Chapa',BuildingElementProxy:'Elemento'})[el[e][1]]||el[e][1]; } }
   for(let c0=0;c0<ne;c0+=CH){
@@ -3722,7 +3721,6 @@ function m3Build(meta,P,L,BP,BD){
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('color',new T.BufferAttribute(col,3)); g.setIndex(new T.BufferAttribute(idx,1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     const m=new T.Mesh(g,mat); m.userData={c0,triEl}; scene.add(m); chunks.push(m);
-    try{ const eg=new T.EdgesGeometry(g,28); const ln=new T.LineSegments(eg,EDGEMAT); ln.raycast=()=>{}; ln.renderOrder=1; scene.add(ln); edgeLines.push(ln); }catch(_){}
   }
   // bolts
   const bolts=new Float32Array(BP.length); for(let i=0;i<BP.length;i++) bolts[i]=BP[i]/M3Q;
@@ -4246,7 +4244,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.11.28-1529'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.11.28-1537'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
