@@ -521,6 +521,7 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 .relnew .big{font-size:28px;font-weight:700;color:var(--acc2)}
 .clrsel{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid var(--line2);color:var(--muted);transition:.2s}
 .clrsel:hover{border-color:var(--acc);color:var(--acc2);background:var(--accbg)}
+.cwasel{font:inherit;font-weight:700;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:1px 4px;cursor:pointer;max-width:220px}.cwasel option{color:#111;background:#fff}
 </style>
 </head>
 <body>
@@ -576,7 +577,7 @@ window.PFX&&window.PFX.dim(true);</script>
     <header>
       <div class="ctx">
         <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg><div><small>Projeto</small><b>M.447</b></div></div>
-        <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8z"/></svg><div><small>CWA</small><b>12</b></div></div>
+        <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8z"/></svg><div><small>CWA</small><b><select id="cwa-sel" class="cwasel" title="Trocar de CWA"></select></b></div></div>
         <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><div><small>Área</small><b>Pipe Rack Trecho 1</b></div></div>
         <div class="it opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg><div><small>Lote</small><b>PR5</b></div></div>
         <div class="it opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg><div><small>Desenhos</small><b>1104 – 1120</b></div></div>
@@ -857,6 +858,7 @@ window.PFX&&window.PFX.dim(true);</script>
 </div>
 <div class="toast" id="toast"></div>
 
+<script>window.CWA={"id": "12", "suf": "", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "02", "nome": "Lote AM1", "office": "cwa02.html", "campo": "campo02.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
 <script src="firebase-config.js"></script>
 <script src="fb.js"></script>
 <script src="sync.js"></script>
@@ -4194,7 +4196,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
   function shell(inner){ ov.style.display='flex'; window.PFX&&window.PFX.dim(false);
     ov.innerHTML=`<div class="lg-side"><div class="lg-brand">${EMB}<div class="lg-name">TORQUE</div><div class="lg-sub">Controle de Torque Estrutural</div></div>
       <ul class="lg-feat"><li><i></i>Baixa de torque em campo e no escritório</li><li><i></i>Rastreabilidade por junta, instrumento e inspetor</li><li><i></i>Modelo 3D e relatório FP-69 automáticos</li></ul>
-      <div class="lg-proj"><span>Pipe Rack Trecho 1</span><span>CWA 12</span><span>Lote PR5</span></div></div>
+      </div>
       <div class="lg-card">${inner}</div><div class="lg-foot">Milplan Engenharia · Anglo American – Flotação Recleaner</div>`;
     window.PFX&&window.PFX.mount(ov); }
   function showLogin(err){
@@ -4244,7 +4246,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.11.30-1020'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.11.30-1138'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
@@ -4368,5 +4370,8 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
   resize(); if(!RM) requestAnimationFrame(frame);
 })();
 </script>
+<script>(function(){const sel=document.getElementById('cwa-sel'); if(!sel||!window.CWA) return;
+sel.innerHTML=CWA.list.map(c=>`<option value="${c.office}" ${c.id===CWA.id?'selected':''}>${c.id} · ${c.nome}</option>`).join('');
+sel.onchange=()=>{ try{localStorage.setItem('cwa_office',sel.value);}catch(e){} location.href=sel.value; };})();</script>
 </body>
 </html>

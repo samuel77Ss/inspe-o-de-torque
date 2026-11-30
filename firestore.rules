@@ -1,5 +1,5 @@
 rules_version = '2';
-// Regras do banco – Baixa de Torque CWA 12
+// Regras do banco – Baixa de Torque (CWA 12 + outras CWAs)
 // Só quem tem login (criado por você no Firebase Authentication) lê e grava.
 // Desfazer baixa: quem lançou ou um administrador (coleção "admins", documento com o UID do usuário).
 service cloud.firestore {
@@ -14,20 +14,15 @@ service cloud.firestore {
         && request.resource.data.por == request.auth.token.email;
       allow delete: if admin() || (logado() && resource.data.por == request.auth.token.email);
     }
-    match /correcoes/{item} {
-      allow read: if logado();
-      allow create, update: if logado()
-        && request.resource.data.item is int
-        && request.resource.data.por == request.auth.token.email;
-      allow delete: if admin();            // desfazer correção: só administrador
-    }
-    match /naoexec/{item} {
-      allow read: if logado();
-      allow create, update: if logado()
+    // Outras CWAs: mesmas regras, em coleções com sufixo (ex.: baixas_cwa02, correcoes_cwa02, naoexec_cwa02)
+    match /{col}/{item} {
+      allow read: if logado() && col.matches('(baixas|correcoes|naoexec)_cwa[0-9]+');
+      allow create, update: if logado() && col.matches('(baixas|correcoes|naoexec)_cwa[0-9]+')
         && request.resource.data.item is int
         && request.resource.data.por == request.auth.token.email
-        && request.resource.data.motivo is string && request.resource.data.motivo.size() > 0;
-      allow delete: if admin() || (logado() && resource.data.por == request.auth.token.email);
+        && (!col.matches('naoexec_.*') || (request.resource.data.motivo is string && request.resource.data.motivo.size() > 0));
+      allow delete: if col.matches('(baixas|correcoes|naoexec)_cwa[0-9]+')
+        && (admin() || (!col.matches('correcoes_.*') && logado() && resource.data.por == request.auth.token.email));
     }
     match /historico/{id} {
       allow read: if logado();
