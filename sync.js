@@ -115,14 +115,14 @@
   C.nextRel = async function(minimo){
     const fmt=n=>String(n).padStart(4,'0');
     if(C.mode==='firebase'){
-      const ref=FB.doc(db,'config','relatorios');
+      const ref=FB.doc(db,'config','relatorios'+SUF);
       const n=await FB.runTransaction(db, async tx=>{ const s=await tx.get(ref); const u=Math.max(s.exists()?(s.data().ultimo||0):0, minimo||0)+1; tx.set(ref,{ultimo:u, upd:FB.serverTimestamp(), por:C.user?C.user.email:''}); return u; });
       return fmt(n);
     }
     const o=dLoad(); o.relSeq=Math.max(o.relSeq||0, minimo||0)+1; dSave(o); return fmt(o.relSeq);
   };
   C.resetRel = async function(n){
-    if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'config','relatorios'),{ultimo:n||0, upd:FB.serverTimestamp(), por:C.user?C.user.email:'', reiniciado:true});
+    if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'config','relatorios'+SUF),{ultimo:n||0, upd:FB.serverTimestamp(), por:C.user?C.user.email:'', reiniciado:true});
     const o=dLoad(); o.relSeq=n||0; dSave(o);
   };
   C.setTm = function(lista){

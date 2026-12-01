@@ -740,7 +740,7 @@ window.PFX&&window.PFX.dim(true);</script>
       <div class="stack">
         <div class="note"><b>Relatório de Torqueamento de Parafusos de Estruturas – 447.QUA.FP-69.</b> O relatório sai no modelo Excel do cliente, com <b>20 juntas por página</b> (uma aba por página). Cada página traz os torquímetros usados naquelas juntas: nº, certificado, calibração e vencimento. Entram as juntas com status <b>Inspecionado</b> e com o nº do relatório preenchido na baixa.</div>
         <div class="card" id="r-new"></div>
-        <div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;flex:1">Relatórios gerados</h3><button class="btn" id="r-reset" title="Faz o próximo relatório continuar do maior número que ainda existe (ou 0001 se não houver nenhum)">Reiniciar numeração</button></div><div id="r-list"></div></div>
+        <div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;flex:1">Relatórios gerados</h3><button class="btn" id="r-renum" title="Renumera os relatórios desta CWA em sequência, a partir de 0001, na ordem em que foram gerados">Renumerar desde 0001</button><button class="btn" id="r-reset" title="Faz o próximo relatório continuar do maior número que ainda existe (ou 0001 se não houver nenhum)">Reiniciar numeração</button></div><div id="r-list"></div></div>
       </div>
     </section>
   </main>
@@ -863,7 +863,7 @@ window.PFX&&window.PFX.dim(true);</script>
 </div>
 <div class="toast" id="toast"></div>
 
-<script>window.CWA={"id": "02", "suf": "_cwa02", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
+<script>window.CWA={"id": "02", "suf": "_cwa02", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
 <script src="firebase-config.js"></script>
 <script src="fb.js"></script>
 <script src="sync.js"></script>
@@ -3226,6 +3226,20 @@ function renderRel(){
     const n=prompt(old?`Novo nº para o relatório "${old}":`:'Nº do relatório para as baixas sem número:', old||''); if(n==null) return; const nv=n.trim(); if(!nv) return toast('Informe o número.');
     let c=0; Object.values(S.insp).forEach(v=>{ if((v.r||'')===old){ v.r=nv; c++; } }); save(); renderRel(); toast(`${c} baixa(s) agora no relatório ${nv}.`); });
 }
+$('#r-renum').onclick=async()=>{
+  const nums=[...new Set(Object.values(S.insp).map(v=>v.r||'').filter(r=>/^\d+$/.test(r)))].sort((a,b)=>+a-+b);
+  if(!nums.length) return toast('Não há relatórios numerados para renumerar.');
+  const map={}; nums.forEach((n,i)=>map[n]=String(i+1).padStart(4,'0'));
+  const muda=nums.filter(n=>map[n]!==n);
+  if(!muda.length) return toast('Os relatórios já estão em sequência a partir de 0001.');
+  const prev=nums.slice(0,6).map(n=>`${n} → ${map[n]}`).join('\n')+(nums.length>6?`\n… (${nums.length} relatórios)`:'');
+  if(!confirm(`Renumerar os relatórios desta CWA a partir de 0001?\n\n${prev}\n\nAs baixas continuam as mesmas; muda só o nº do relatório. O próximo relatório gerado será o ${String(nums.length+1).padStart(4,'0')}.\n\nSó o administrador pode fazer isso.`)) return;
+  let c=0; Object.values(S.insp).forEach(v=>{ if(map[v.r]&&map[v.r]!==v.r){ v.r=map[v.r]; c++; } });
+  save(); renderRel();
+  try{ if(window.CLOUD&&CLOUD.user&&CLOUD.resetRel) await CLOUD.resetRel(nums.length); S.relSeq=nums.length; save(); }
+  catch(e){ console.error(e); toast('Relatórios renumerados, mas o contador não foi atualizado (precisa ser administrador): '+e.message); return; }
+  toast(`${nums.length} relatório(s) renumerado(s) (${c} baixa(s) atualizadas). O próximo será o ${String(nums.length+1).padStart(4,'0')}.`);
+};
 $('#r-reset').onclick=async()=>{
   const mx=Math.max(0,...Object.values(S.insp).map(v=>/^\d+$/.test(v.r||'')?+v.r:0)), prox=String(mx+1).padStart(4,'0');
   if(!confirm(`Reiniciar a numeração dos relatórios?\n\nO próximo relatório gerado será o ${prox}.${mx?`\n(${String(mx).padStart(4,'0')} é o maior número que ainda existe.)`:''}\n\nSó o administrador pode fazer isso.`)) return;
@@ -4269,7 +4283,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.01-0840'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.01-0911'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
