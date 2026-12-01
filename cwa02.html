@@ -522,6 +522,11 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 .clrsel{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid var(--line2);color:var(--muted);transition:.2s}
 .clrsel:hover{border-color:var(--acc);color:var(--acc2);background:var(--accbg)}
 .cwasel{font:inherit;font-weight:700;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:1px 4px;cursor:pointer;max-width:220px}.cwasel option{color:#111;background:#fff}
+.tagbig .pA{color:#F5C247}.tagbig .pB{color:#5FB6FF}.tagbig .lnk{color:var(--muted,#8A93A3);font-weight:400;margin:0 8px;font-size:.8em}
+[data-theme=light] .tagbig .pA{color:#B07A08}[data-theme=light] .tagbig .pB{color:#1F6FC0}
+.lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;align-items:center}.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.lgd .dA{background:#F5C247}.lgd .dB{background:#5FB6FF}
+.m3lbl{position:absolute;pointer-events:none;transform:translate(-50%,-100%);padding:3px 8px;border-radius:6px;font:700 12px/1.2 inherit;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.45);z-index:4}
+.m3lbl.a{background:#F5C247;color:#2A1E00}.m3lbl.b{background:#5FB6FF;color:#04233F}
 </style>
 </head>
 <body>
@@ -3590,7 +3595,7 @@ function wsConnCard(){
   }
   const v=S.insp[j.item], has3d=(rowInst.get(j.item)||new Set()).size>0;
   $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Conexão selecionada <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${v?'<span class="pill ok">Baixado</span>':NE[j.item]?'<span class="pill ne">Não executada</span>':'<span class="pill pend">Pendente</span>'}<button class="clrsel" onclick="wsClearSel()" title="Limpar seleção (Esc)">✕ Limpar</button></span></div>
-    <div class="tagbig">${esc(tagMain(j,WS.words))}<button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt">Ligação com: ${esc(tagRest(j,WS.words))}</div>
+    <div class="tagbig"><span class="pA">${esc(tagMain(j,WS.words))}</span><span class="lnk">↔</span><span class="pB">${esc(tagRest(j,WS.words))}</span><button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt lgd"><span><i class="dA"></i>peça da baixa</span><span><i class="dB"></i>ligada a</span><span class="muted">cores iguais às do 3D</span></div>
     <div class="cgrid">
       <div class="full"><small>Tipo</small>${esc(j.tipo)}</div>
       <div><small>Localização</small>Fila ${esc(j.fila)} / Eixo ${esc(j.eixo)}</div><div><small>Elevação</small>${esc(j.elev)}</div>
@@ -3774,7 +3779,7 @@ function m3Build(meta,P,L,BP,BD){
   J.forEach(j=>{ let x=0,y=0,z=0,n=0; (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[0].forEach(bi=>{ x+=bolts[bi*3]; y+=bolts[bi*3+1]; z+=bolts[bi*3+2]; n++; }); }); if(n) M3.rowCent.set(j.item,[x/n,y/n,z/n]); });
   m3Resize(); new ResizeObserver(m3Resize).observe(wrap);
   m3View(all,false);
-  (function loop(){ requestAnimationFrame(loop); if(M3.anim) M3.anim(); controls.update(); renderer.render(scene,camera); })();
+  (function loop(){ requestAnimationFrame(loop); if(M3.anim) M3.anim(); controls.update(); renderer.render(scene,camera); m3LblPos(); })();
   // picking
   let down=null; const ray=new T.Raycaster();
   cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
@@ -3824,8 +3829,8 @@ function m3Recolor(){
   const dim=M3.highlighted.size>0;
   for(let e=0;e<M3.el.length;e++){
     const a=M3.elInst[e], ra=M3.REP.get(a); let c=m3Base(e);
-    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.62,0.80,0.36] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : k==='sub'? GONEC : k==='rf'? NEWC : GONEI.has(a)? GONEC : NEWI.has(a)? NEWC : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=(M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
-    if(M3.highlighted.has(a)) c=(M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31];
+    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.62,0.80,0.36] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : k==='sub'? GONEC : k==='rf'? NEWC : GONEI.has(a)? GONEC : NEWI.has(a)? NEWC : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
+    if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31];
     else if(dim) c=[c[0]*0.40,c[1]*0.40,c[2]*0.42];
     m3SetElColor(e,c);
   }
@@ -3887,7 +3892,7 @@ function bxFit(quiet){
   b.expandByScalar(1.5); m3View(b,true,BX.rows.length<4);
 }
 function m3Highlight(insts, boltIdx){
-  const T=M3.T; M3.highlighted=new Set(); insts.forEach(a=>(M3.TW.get(M3.REP.get(a))||[a]).forEach(b=>M3.highlighted.add(b))); m3Recolor();
+  const T=M3.T; M3.mainSet=null; m3Labels([]); M3.highlighted=new Set(); insts.forEach(a=>(M3.TW.get(M3.REP.get(a))||[a]).forEach(b=>M3.highlighted.add(b))); m3Recolor();
   const box=new T.Box3(); M3.highlighted.forEach(a=>(M3.instEls.get(a)||[]).forEach(e=>{ const m=M3.chunks[M3.elChunk[e]], p=m.geometry.attributes.position.array, lv=M3.elLocalV[e]; for(let v=0;v<M3.vs[e];v++) box.expandByPoint(new T.Vector3(p[(lv+v)*3],p[(lv+v)*3+1],p[(lv+v)*3+2])); }));
   const bm=M3.bMesh, mtx=new T.Matrix4(); let n=0; const bbox=new T.Box3();
   (boltIdx||[]).slice(0,3000).forEach(bi=>{ const x=M3.bolts[bi*3],y=M3.bolts[bi*3+1],z=M3.bolts[bi*3+2]; mtx.makeTranslation(x,y,z); bm.setMatrixAt(n++,mtx); bbox.expandByPoint(new T.Vector3(x,y,z)); });
@@ -3902,8 +3907,26 @@ function m3HighlightRow(item,fly){
   if(CORR[item]&&CORR[item].tipo==='corrigida') insts.push(...corrInsts(j,insts));
   (j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(c) bolts.push(...c[0]); });
   m3Highlight(insts,bolts);
+  m3MarkMain(j);
   if(fly&&M3.selBox) m3View(M3.selBox,true,true);
 }
+// separa a peça da baixa (amarela) das peças ligadas (azul) e escreve o TAG em cima de cada uma
+function m3MarkMain(j){ if(!M3||!M3.highlighted.size) return;
+  const mk=s=>(String(s||'').match(/\b\d{3,5}[A-Z]{1,2}\b/g)||[]);
+  const mainM=mk(tagMain(j,WS.words))[0], hl=[...M3.highlighted]; let main=new Set();
+  if(mainM) hl.forEach(a=>{ if(M3.instName[a]===mainM) main.add(a); });
+  if(!main.size&&mainInst.has(j.item)){ const a=mainInst.get(j.item); (M3.TW.get(a)||[a]).forEach(b=>{ if(M3.highlighted.has(b)) main.add(b); }); }
+  if(!main.size||main.size===hl.length) { m3Recolor(); return; }
+  M3.mainSet=main; m3Recolor();
+  const seen=new Set(), L=[]; [...main, ...hl.filter(a=>!main.has(a))].forEach(a=>{ const n=M3.instName[a]; if(!n||seen.has(n)||L.length>=5) return; seen.add(n); L.push({a,t:n,c:main.has(a)?'a':'b'}); });
+  m3Labels(L);
+}
+function m3Labels(L){ if(!M3) return; (M3.lbls||[]).forEach(x=>x.el.remove()); M3.lbls=[];
+  const host=$('#viewer')||M3.renderer.domElement.parentNode; if(!host) return; if(getComputedStyle(host).position==='static') host.style.position='relative';
+  L.forEach(x=>{ const b=m3InstBox(new Set([x.a])); if(b.isEmpty()) return; const c=b.getCenter(new M3.T.Vector3()); c.y=b.max.y+0.05; const el=document.createElement('div'); el.className='m3lbl '+x.c; el.textContent=x.t; host.appendChild(el); M3.lbls.push({el,p:c}); });
+  m3LblPos(); }
+function m3LblPos(){ if(!M3||!M3.lbls||!M3.lbls.length) return; const cv=M3.renderer.domElement, w=cv.clientWidth, h=cv.clientHeight, ox=cv.offsetLeft, oy=cv.offsetTop; if(!w||!h||cv.offsetParent===null){ M3.lbls.forEach(x=>x.el.style.display='none'); return; }
+  M3.lbls.forEach(x=>{ const v=x.p.clone().project(M3.camera); const vis=v.z<1&&v.x>-1.1&&v.x<1.1&&v.y>-1.1&&v.y<1.1; x.el.style.display=vis?'block':'none'; if(vis){ x.el.style.left=(ox+(v.x+1)/2*w)+'px'; x.el.style.top=(oy+(1-v.y)/2*h)+'px'; } }); }
 // peças que o campo colocou no TAG corrigido e que não estavam na ligação do modelo: acha pela marca, a mais perto da junta
 function corrInsts(j,have){ const out=[]; if(!M3) return out; const c=M3.rowCent.get(j.item)||corrCent(j); if(!c) return out;
   const names=new Set(have.map(a=>M3.instName[a])); const T=M3.T, p=new T.Vector3(c[0],c[1],c[2]);
@@ -4246,7 +4269,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.11.30-1151'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.01-0840'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
