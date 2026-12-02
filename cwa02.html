@@ -576,7 +576,7 @@ window.PFX&&window.PFX.dim(true);</script>
     <div class="navlab">Operação</div>
     <button class="nav on" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Início</button>
     <button class="nav" data-v="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</button>
-    <button class="nav" data-v="juntas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>Lista de juntas</button>
+    <button class="nav" data-v="juntas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>Lista de ligações</button>
     <div class="navlab">Controle</div>
     <button class="nav" data-v="torq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Torquímetros <span id="tm-badge" style="margin-left:auto"></span></button>
     <button class="nav" data-v="dados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Importar / Exportar</button>
@@ -757,6 +757,7 @@ window.PFX&&window.PFX.dim(true);</script>
           <select id="ml-fst"><option value="abertos">Abertos (nova / em análise)</option><option value="">Todos</option><option value="nova">Nova</option><option value="analise">Em análise</option><option value="feita">Feita</option><option value="recusada">Não vai ser feita</option></select>
           <select id="ml-fcwa"><option value="">Todas as CWAs</option></select>
           <button class="btn" id="ml-new">💡 Novo ponto</button><button class="btn" id="ml-exp">Exportar para atualização</button></div>
+          <div id="ml-err"></div>
           <div class="tblw" style="margin-top:12px;max-height:64vh;overflow:auto"><table class="tbl"><thead><tr><th>Data</th><th>CWA</th><th>Quem</th><th>Assunto / onde</th><th>Dificuldade</th><th>Solução sugerida</th><th>Foto</th><th>Status</th><th>Resposta</th><th></th></tr></thead><tbody id="ml-body"></tbody></table></div>
         </div>
       </div>
@@ -860,6 +861,17 @@ window.PFX&&window.PFX.dim(true);</script>
     <div class="note" id="mn-sum"></div>
   </div>
   <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="mn-go">Gerar relatório</button></div>
+</div>
+<div class="modal" id="m-mel" style="width:min(640px,96vw)">
+  <div class="hd"><h3>💡 Novo ponto de melhoria</h3><button class="x" data-close>×</button></div>
+  <div class="bd">
+    <label class="f">Assunto<select id="mm-t"><option>Junta / TAG</option><option>3D</option><option>Lista e filtros</option><option>Baixa</option><option>Relatório</option><option>Login / sincronização</option><option>Local em campo</option><option>Outro</option></select></label>
+    <label class="f">Onde<input type="text" id="mm-o"></label>
+    <label class="f">Qual a dificuldade? (obrigatório)<textarea id="mm-d" rows="3"></textarea></label>
+    <label class="f">Qual a solução sugerida?<textarea id="mm-s" rows="3"></textarea></label>
+    <label class="f">Anexar imagem / print (opcional, até 3)<input type="file" id="mm-f" accept="image/*" multiple></label><div id="mm-p" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+  <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="mm-go">Enviar</button></div>
 </div>
 <div class="modal" id="m-rel">
   <div class="hd"><h3>Gerar relatório FP-69</h3><button class="x" data-close>×</button></div>
@@ -2858,7 +2870,7 @@ const st = j=> S.insp[j.item]? 'Inspecionado' : isSub(j)? 'Substituída' : NE[j.
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),3200); }
 
 // ---------- navegação ----------
-const TITLES={inicio:'Início',painel:'Painel',juntas:'Lista de juntas',dados:'Importar / Exportar',torq:'Torquímetros e torque',relatorio:'Relatórios',melhorias:'Pontos de melhoria'};
+const TITLES={inicio:'Início',painel:'Painel',juntas:'Lista de ligações',dados:'Importar / Exportar',torq:'Torquímetros e torque',relatorio:'Relatórios',melhorias:'Pontos de melhoria'};
 function go(v){ const mm=document.querySelector('main'); if(mm&&document.querySelector('.view.on')&&document.querySelector('.view.on').id!=='v-'+v) mm.scrollTop=0; document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); $('#title').textContent=TITLES[v]; if(v==='inicio')wsShow(); if(v==='painel')renderPainel(); if(v==='juntas')renderTable(); if(v==='relatorio')renderRel(); if(v==='torq')renderTorq(); if(v==='melhorias')renderMelh(); }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
@@ -3295,13 +3307,13 @@ $('#mr-go').onclick=async()=>{ S.cfg=S.cfg||{}; S.cfg.proc3=S.cfg.proc=$('#mr-pr
 // ---- conteúdo das colunas
 function relEspec(j){
   if(isMan(j)) return j.diam? `Chumbador Ø ${j.diam} – aperto manual`:'Chumbador – aperto manual';
-  if(!j.diam) return j.spec||'';
+  if(!j.diam) return j.spec||'Parafuso a conferir no desenho';
   if(/\+/.test(j.spec||'')) return 'ASTM A325 – '+j.spec;
   const d=String(j.diam).split(' / '), c=String(j.comp||'').split(' / ');
   const ps=[...new Set(d.map((x,i)=>x.trim()+(c[i]&&c[i].trim()&&c[i].trim()!=='—'?' x '+c[i].trim():'')))];
   return 'ASTM A325 – '+ps.join(' / ');
 }
-function relTqProj(j){ return isMan(j)?'Aperto manual':(j.diam?torqueTxt(j):''); }
+function relTqProj(j){ return isMan(j)?'Aperto manual':(j.diam?torqueTxt(j):'Conferir (sem bitola)'); }
 function relTqFinal(j,v){ if(isMan(j)) return 'Aperto manual'; if(v.tms&&v.tms.length>1) return [...new Set(v.tms.map(x=>x.tq))].join(' / '); return v.tq!=null&&v.tq!==''&&!isNaN(+v.tq)? +v.tq:''; }
 const tmsOf=v=>v&&v.tms&&v.tms.length? v.tms.map(x=>x.tm) : [v&&v.tm];
 const xSerial = iso=>{ if(!iso) return null; const [y,m,d]=iso.split('-').map(Number); return Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5); };
@@ -3423,7 +3435,7 @@ function fp69PageVals(pg,pi,N,num,opt){
   const V={}, H={};
   V.J2=relNumTxt(num); V.J3=dBR(today()); V.J4=relExec(relRows(num)); V.K5=`${pi+1} / ${N}`; V.A5=[['PROCEDIMENTO: '+(opt.proc||PROC_PAD),12,1]];
   pg.forEach(([j,v],k)=>{ const r=8+k, tag=j.tagj, tf=relTqFinal(j,v);
-    [['A',AREA_TXT],['B',j.des],['C',DES_REV[j.des]||'0'],['D',j.elev],['E',j.fila],['F',j.eixo],['G',tag],['H',j.qtd??''],['I',relEspec(j)],['J',relTqProj(j)],['K',tf]].forEach(([c,val])=>V[c+r]={t:String(val??''),ha:c==='G'?'left':'center'});
+    [['A',AREA_TXT],['B',j.des],['C',DES_REV[j.des]||'0'],['D',j.elev],['E',j.fila],['F',j.eixo],['G',tag],['H',j.qtd??'conferir'],['I',relEspec(j)],['J',relTqProj(j)],['K',tf]].forEach(([c,val])=>V[c+r]={t:String(val??''),ha:c==='G'?'left':'center'});
     const lines=Math.max(Math.ceil(tag.length/40), Math.ceil(relEspec(j).length/28), Math.ceil(relTqProj(j).length/20), Math.ceil(String(j.fila).length/15), Math.ceil(String(j.eixo).length/15), Math.ceil(String(j.elev).length/17), 1);
     if(lines>1) H[r]=Math.min(80,Math.max(34,15.5*lines+4));
   });
@@ -3611,14 +3623,20 @@ function projInit(){
   bar.innerHTML=`<button data-p="antigo">Projeto antigo<small>sem reforço</small></button><button data-p="novo">Projeto novo<small>com reforço</small></button>`;
   const host=$('#viewer')||document.querySelector('.vtoggle')?.parentNode; if(host){ if(getComputedStyle(host).position==='static') host.style.position='relative'; host.appendChild(bar); } else document.body.appendChild(bar);
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>projSet(b.dataset.p));
-  projMark();
+  projMark(); try{ m3ApplyProj(); }catch(e){}
 }
-function projMark(){ document.querySelectorAll('#projsw button').forEach(b=>b.classList.toggle('on',b.dataset.p===PROJ)); const t=$('#prog-title'); if(t) t.textContent=PROJ==='novo'?'Progresso – projeto novo (reforço)':'Progresso – projeto antigo'; }
+function projMark(){ const vh=document.querySelector('#vhint span'); if(vh){ if(!vh.dataset.base) vh.dataset.base=vh.innerHTML.split(' · <b')[0].replace(/ · roxo.*$/,'');
+    const base=vh.innerHTML.slice(0,vh.innerHTML.search(/ · (<[^>]+>)?roxo/)>0?vh.innerHTML.search(/ · (<[^>]+>)?roxo/):vh.innerHTML.length); if(!vh.dataset.b0) vh.dataset.b0=base;
+    vh.innerHTML=vh.dataset.b0+(PROJ==='novo'?' · <b style="color:#A99BFF">roxo</b> = peça nova do reforço · cinza = peça mantida · <b style="color:#F5A04A">laranja</b> = peça do desenho que falta no IFC':' · todas as peças do projeto antigo (IFC antigo), sem reforço'); }
+  document.querySelectorAll('#projsw button').forEach(b=>b.classList.toggle('on',b.dataset.p===PROJ)); const t=$('#prog-title'); if(t) t.textContent=PROJ==='novo'?'Progresso – projeto novo (reforço)':'Progresso – projeto antigo'; }
 function projSet(p){ if(p===PROJ) return; PROJ=p; try{ localStorage.setItem('proj_cwa'+CWA.id,p); }catch(e){}
   projMark(); if(WS.cur&&!projOK(byItem.get(WS.cur))){ WS.cur=null; } WS.inst=null; WS.page=0; wsLocFill(); m3ApplyProj(); if(M3) m3Highlight([]); wsRenderList(); wsConnCard(); wsBaixaCard(); wsProgress();
   toast(p==='novo'?'Projeto novo: só o IFC novo no 3D e só as juntas de reforço na lista.':'Projeto antigo: só o IFC antigo no 3D e só as juntas do projeto antigo na lista.'); }
 function m3ApplyProj(){ if(!M3||!PROJ) return;
-  const hide=a=> PROJ==='novo'? GONEI.has(a) : (NEWI.has(a)||MISSI.has(a));
+  if(!M3.OA){ M3.OA=new Set(M3.meta.onlyA||[]); M3.ON=new Set(M3.meta.onlyN||[]); }
+  const sep=M3.OA.size>0;
+  const hide=a=> sep? (PROJ==='novo'? M3.OA.has(a) : M3.ON.has(a)) : (PROJ==='novo'? GONEI.has(a) : (NEWI.has(a)||MISSI.has(a)));
+  if(M3.boltSets){ if(M3.boltSets.A) M3.boltSets.A.visible=!sep||PROJ!=='novo'; if(M3.boltSets.N) M3.boltSets.N.visible=!sep||PROJ==='novo'; }
   const touched=new Set();
   for(let e=0;e<M3.el.length;e++){ const a=M3.elInst[e], m=M3.chunks[M3.elChunk[e]], pos=m.geometry.attributes.position;
     if(!m.userData.orig) m.userData.orig=pos.array.slice(0);
@@ -3813,11 +3831,14 @@ function m3Build(meta,P,L,BP,BD){
   const bGeo=new T.SphereGeometry(0.042,12,8), bMat=new T.MeshBasicMaterial({color:0xF0C987,depthTest:false,transparent:true,opacity:.95});
   const bMesh=new T.InstancedMesh(bGeo,bMat,3000); bMesh.count=0; bMesh.renderOrder=10; scene.add(bMesh);
   // todos os parafusos do modelo, sempre visíveis (cabeça/porca em aço), sem repetir posição
-  { const seen=new Set(), keep=[]; for(let i=0;i<bolts.length/3;i++){ const k=Math.round(bolts[i*3]*100)+','+Math.round(bolts[i*3+1]*100)+','+Math.round(bolts[i*3+2]*100); if(!seen.has(k)){ seen.add(k); keep.push(i); } }
-    const aGeo=new T.IcosahedronGeometry(0.032,1), aMat=new T.MeshLambertMaterial({color:0x6F7782});
-    const aMesh=new T.InstancedMesh(aGeo,aMat,keep.length), m4=new T.Matrix4();
-    keep.forEach((bi,n)=>{ m4.makeTranslation(bolts[bi*3],bolts[bi*3+1],bolts[bi*3+2]); aMesh.setMatrixAt(n,m4); });
-    aMesh.instanceMatrix.needsUpdate=true; aMesh.renderOrder=2; aMesh.raycast=()=>{}; scene.add(aMesh); }
+  const _boltSets={};
+  { const nbA=meta.nbA!=null? meta.nbA : bolts.length/3;
+    const grp=(lo,hi,key)=>{ const seen=new Set(), keep=[]; for(let i=lo;i<hi;i++){ const k=Math.round(bolts[i*3]*100)+','+Math.round(bolts[i*3+1]*100)+','+Math.round(bolts[i*3+2]*100); if(!seen.has(k)){ seen.add(k); keep.push(i); } }
+      if(!keep.length) return; const aGeo=new T.IcosahedronGeometry(0.032,1), aMat=new T.MeshLambertMaterial({color:0x6F7782});
+      const aMesh=new T.InstancedMesh(aGeo,aMat,keep.length), m4=new T.Matrix4();
+      keep.forEach((bi,n)=>{ m4.makeTranslation(bolts[bi*3],bolts[bi*3+1],bolts[bi*3+2]); aMesh.setMatrixAt(n,m4); });
+      aMesh.instanceMatrix.needsUpdate=true; aMesh.renderOrder=2; aMesh.raycast=()=>{}; scene.add(aMesh); _boltSets[key]=aMesh; };
+    grp(0,nbA,'A'); grp(nbA,bolts.length/3,'N'); }
   const boxHelper=new T.Box3Helper(new T.Box3(),0xD2B07A); boxHelper.visible=false; boxHelper.material.depthTest=false; boxHelper.renderOrder=6; scene.add(boxHelper);
   const boxHelper2=new T.Box3Helper(new T.Box3(),0xE8D2A8); boxHelper2.visible=false; boxHelper2.material.depthTest=false; boxHelper2.material.transparent=true; boxHelper2.material.opacity=.45; scene.add(boxHelper2);
   // parafusos coloridos no modo Ver baixas (no lugar das bolinhas grandes)
@@ -3826,24 +3847,26 @@ function m3Build(meta,P,L,BP,BD){
   // model bbox
   const all=new T.Box3(); chunks.forEach(m=>all.union(m.geometry.boundingBox));
   M3={T,renderer,scene,camera,controls,chunks,elChunk,elLocalV,vs,el,elInst,instEls,instName,instType,meta,bolts,bMesh,boxHelper,boxHelper2,all,highlighted:new Set(),dim:false,mk,mkItems:[],rowCent:new Map(),plan:false};
+  M3.boltSets=_boltSets;
   // ---- peças gêmeas: cantoneira dupla (2L) vem do modelo como 2 peças com a mesma marca, lado a lado.
   //      Junta as duas num grupo só (pinta e seleciona as duas); peças com a mesma marca em outro lugar continuam separadas.
   const ib=new Map(); for(let e=0;e<ne;e++){ const a=elInst[e]; let b=ib.get(a); if(!b){ b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; ib.set(a,b); }
     for(let v=vStart[e];v<vStart[e+1];v++){ for(let k=0;k<3;k++){ const q=P[v*3+k]/M3Q; if(q<b[k]) b[k]=q; if(q>b[k+3]) b[k+3]=q; } } }
   const REP=new Map(), byNm=new Map(); ib.forEach((b,a)=>{ REP.set(a,a); const n=instName[a]; if(!byNm.has(n)) byNm.set(n,[]); byNm.get(n).push(a); });
   const fnd=a=>{ while(REP.get(a)!==a) a=REP.get(a); return a; };
+  const OA=new Set(meta.onlyA||[]), samePr=(a,c)=>OA.has(a)===OA.has(c);
   // cantoneira dupla modelada com duas marcas diferentes (ex.: 1171Y + 1178D): junta também
   const GEM=[]; GEM.forEach(([m1,m2])=>{ const l1=byNm.get(m1)||[], l2=byNm.get(m2)||[];
     l1.forEach(a=>l2.forEach(c=>{ const A=ib.get(a), B=ib.get(c), sa=[A[3]-A[0],A[4]-A[1],A[5]-A[2]], sb=[B[3]-B[0],B[4]-B[1],B[5]-B[2]], len=Math.max(...sa);
       const cd=Math.hypot((A[0]+A[3]-B[0]-B[3])/2,(A[1]+A[4]-B[1]-B[4])/2,(A[2]+A[5]-B[2]-B[5])/2), ov=[0,1,2].map(d=>Math.min(A[d+3],B[d+3])-Math.max(A[d],B[d]));
-      if(cd<0.35 && Math.max(...ov)>0.6*len && Math.min(...ov)>-0.06 && sa.every((x,d)=>Math.abs(x-sb[d])<0.35)){ const r1=fnd(a), r2=fnd(c); if(r1!==r2) REP.set(Math.max(r1,r2),Math.min(r1,r2)); } })); });
+      if(samePr(a,c)&&cd<0.35 && Math.max(...ov)>0.6*len && Math.min(...ov)>-0.06 && sa.every((x,d)=>Math.abs(x-sb[d])<0.35)){ const r1=fnd(a), r2=fnd(c); if(r1!==r2) REP.set(Math.max(r1,r2),Math.min(r1,r2)); } })); });
   byNm.forEach(list=>{ if(list.length<2||list.length>400) return;
     for(let i=0;i<list.length;i++) for(let k=i+1;k<list.length;k++){ const A=ib.get(list[i]), B=ib.get(list[k]);
       const sa=[A[3]-A[0],A[4]-A[1],A[5]-A[2]], sb=[B[3]-B[0],B[4]-B[1],B[5]-B[2]], len=Math.max(...sa);
       const cd=Math.hypot((A[0]+A[3]-B[0]-B[3])/2,(A[1]+A[4]-B[1]-B[4])/2,(A[2]+A[5]-B[2]-B[5])/2);
       const ov=[0,1,2].map(d=>Math.min(A[d+3],B[d+3])-Math.max(A[d],B[d])); // sobreposição por eixo
       const ovL=Math.max(...ov), gap=Math.min(...ov);
-      if(cd<0.35 && ovL>0.7*len && gap>-0.06 && sa.every((x,d)=>Math.abs(x-sb[d])<0.2)){ const r1=fnd(list[i]), r2=fnd(list[k]); if(r1!==r2) REP.set(Math.max(r1,r2),Math.min(r1,r2)); } } });
+      if(samePr(list[i],list[k])&&cd<0.35 && ovL>0.7*len && gap>-0.06 && sa.every((x,d)=>Math.abs(x-sb[d])<0.2)){ const r1=fnd(list[i]), r2=fnd(list[k]); if(r1!==r2) REP.set(Math.max(r1,r2),Math.min(r1,r2)); } } });
   const TW=new Map(); ib.forEach((b,a)=>{ const r=fnd(a); REP.set(a,r); if(!TW.has(r)) TW.set(r,[]); TW.get(r).push(a); });
   M3.REP=REP; M3.TW=TW; window.__twins=[...TW.values()].filter(x=>x.length>1).length; window.__tw=n=>(byNm.get(n)||[]).map(a=>[a,REP.get(a),ib.get(a).map(x=>+x.toFixed(2)),instEls.get(a).length]);
   // vínculos linha <-> instância
@@ -4060,29 +4083,39 @@ function mlList(){ const fs=$('#ml-fst').value, fc=$('#ml-fcwa').value;
   return Object.values(MELH).filter(m=>(!fc||m.cwa===fc)&&(!fs||(fs==='abertos'?['nova','analise'].includes(m.status||'nova'):(m.status||'nova')===fs)))
     .sort((a,b)=>String(mlDate(b.quando)).localeCompare(String(mlDate(a.quando)))||0).sort((a,b)=>{ const t=x=>x.quando&&x.quando.toMillis?x.quando.toMillis():Date.parse(x.quando)||0; return t(b)-t(a); }); }
 function mlBadge(){ const n=Object.values(MELH).filter(m=>(m.status||'nova')==='nova').length; const b=$('#ml-badge'); if(b){ b.textContent=n||''; b.style.display=n?'inline-block':'none'; } }
-function renderMelh(){
+function mlErrShow(){ const b=$('#ml-err'); if(!b) return; const e=window._mlErr, pend=(window.CLOUD&&CLOUD.melPendentes)?CLOUD.melPendentes():0;
+  b.innerHTML=(e?`<div class="note" style="border-color:#c0504d;margin-top:10px"><b>Não consegui ler os pontos de melhoria (${esc(e)}).</b> ${/permission/.test(e)?'As regras do banco ainda não foram publicadas: no Firebase, vá em Firestore Database › Regras, cole o conteúdo do arquivo <b>firestore.rules</b> da última atualização e clique em Publicar.':'Verifique a conexão.'}</div>`:'')+(pend?`<div class="note" style="margin-top:10px">📤 ${pend} ponto(s) lançado(s) neste computador aguardando envio.</div>`:''); }
+function renderMelh(){ mlErrShow();
   const cw=[...new Set(Object.values(MELH).map(m=>m.cwa).filter(Boolean))].sort(); const sel=$('#ml-fcwa'), keep=sel.value; sel.innerHTML='<option value="">Todas as CWAs</option>'+cw.map(c=>`<option value="${esc(c)}">CWA ${esc(c)}</option>`).join(''); sel.value=keep;
   const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin, L=mlList();
   $('#ml-body').innerHTML=L.length? L.map(m=>`<tr data-id="${esc(m.id)}"><td class="muted" style="white-space:nowrap">${esc(mlDate(m.quando))}</td><td>${esc(m.cwa||'')}</td><td>${esc(m.nome||m.por||'')}<br><small class="muted">${esc(m.origem||'')}</small></td>
     <td class="wrap"><b>${esc(m.tela||'')}</b><br><small class="muted">${esc(m.local||'')}</small></td><td class="wrap">${esc(m.dif||'')}</td><td class="wrap">${esc(m.sol||'')}</td>
-    <td>${m.foto?`<a href="#" data-foto="${esc(m.id)}"><img src="${m.foto}" style="width:64px;height:48px;object-fit:cover;border-radius:6px"></a>`:'<span class="muted">—</span>'}</td>
+    <td>${(m.fotos||(m.foto?[m.foto]:[])).length?(m.fotos||[m.foto]).map((f,i)=>`<a href="#" data-foto="${esc(m.id)}" data-fi="${i}"><img src="${f}" style="width:56px;height:42px;object-fit:cover;border-radius:6px;margin:1px"></a>`).join(''):'<span class="muted">—</span>'}</td>
     <td>${adm?`<select data-st="${esc(m.id)}">${Object.entries(MLST).map(([k,v])=>`<option value="${k}" ${(m.status||'nova')===k?'selected':''}>${v}</option>`).join('')}</select>`:esc(MLST[m.status||'nova'])}</td>
     <td class="wrap">${adm?`<textarea data-resp="${esc(m.id)}" rows="2" style="min-width:180px">${esc(m.resp||'')}</textarea>`:esc(m.resp||'')}${m.respPor?`<br><small class="muted">${esc(m.respPor)}</small>`:''}</td>
     <td>${adm&&window.CLOUD&&CLOUD.isAdmin?`<button class="btn" data-del="${esc(m.id)}" title="Apagar">×</button>`:''}</td></tr>`).join('') : '<tr><td colspan="10" class="empty">Nenhum ponto de melhoria com esse filtro.</td></tr>';
   $('#ml-body').querySelectorAll('[data-st]').forEach(x=>x.onchange=()=>CLOUD.updMelhoria(x.dataset.st,{status:x.value}).then(()=>toast('Status atualizado.')).catch(e=>toast('Erro: '+(e.code||e.message))));
   $('#ml-body').querySelectorAll('[data-resp]').forEach(x=>x.onchange=()=>CLOUD.updMelhoria(x.dataset.resp,{resp:x.value.trim()}).then(()=>toast('Resposta salva – o inspetor vê no celular.')).catch(e=>toast('Erro: '+(e.code||e.message))));
   $('#ml-body').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{ if(confirm('Apagar este ponto de melhoria?')&&confirm('Tem certeza? Não dá para desfazer.')) CLOUD.delMelhoria(x.dataset.del).catch(e=>toast('Erro: '+(e.code||e.message))); });
-  $('#ml-body').querySelectorAll('[data-foto]').forEach(x=>x.onclick=e=>{ e.preventDefault(); const m=MELH[x.dataset.foto]; const w=window.open(''); if(w) w.document.write(`<img src="${m.foto}" style="max-width:100%">`); });
+  $('#ml-body').querySelectorAll('[data-foto]').forEach(x=>x.onclick=e=>{ e.preventDefault(); const m=MELH[x.dataset.foto]; const f=(m.fotos||[m.foto])[+x.dataset.fi||0]; const w=window.open(''); if(w) w.document.write(`<img src="${f}" style="max-width:100%">`); });
 }
 function mlInit(){
   if(!window.CLOUD||!CLOUD.watchMelhorias) return;
-  CLOUD.watchMelhorias(m=>{ MELH=m||{}; mlBadge(); if(document.querySelector('#v-melhorias.on')) renderMelh(); });
+  CLOUD.watchMelhorias((m,err)=>{ if(m) MELH=m; window._mlErr=err||null; mlBadge(); mlErrShow(); if(document.querySelector('#v-melhorias.on')) renderMelh(); });
   ['#ml-fst','#ml-fcwa'].forEach(s=>$(s).onchange=renderMelh);
   $('#ml-exp').onclick=()=>{ const L=mlList(); if(!L.length) return toast('Nada para exportar com esse filtro.');
     xlsSave([['ID','Data','CWA','Quem','Origem','Item','TAG','Assunto','Onde','Dificuldade','Solução sugerida','Tem foto','Status','Resposta']].concat(L.map(m=>[m.id,mlDate(m.quando),m.cwa||'',m.nome||m.por||'',m.origem||'',m.item??'',m.tag||'',m.tela||'',m.local||'',m.dif||'',m.sol||'',m.foto?'sim':'não',MLST[m.status||'nova'],m.resp||''])),`Pontos_de_melhoria_${new Date().toISOString().slice(0,10)}.xlsx`,'Melhorias'); };
-  $('#ml-new').onclick=()=>{ const d=prompt('Qual a dificuldade?'); if(!d||d.trim().length<5) return; const so=prompt('Qual a solução que você sugere? (opcional)')||'';
-    const j=WS.cur?byItem.get(WS.cur):null;
-    CLOUD.addMelhoria({ item:j?j.item:null, tag:j?j.tagj:'', tela:j?'Junta / TAG':'Outro', local:j?`CWA ${CWA.id} · item ${j.item} · El. ${j.elev} · Fila ${j.fila} · Eixo ${j.eixo}`:`CWA ${CWA.id}`, dif:d.trim(), sol:so.trim(), origem:'escritório' }).then(()=>toast('Ponto de melhoria registrado.')).catch(e=>toast('Erro: '+(e.code||e.message))); };
+  let mmF=[];
+  const mmShrink=f=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,1100/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.6)); }; im.onerror=no; im.src=fr.result; }; fr.onerror=no; fr.readAsDataURL(f); });
+  const mmDraw=()=>{ $('#mm-p').innerHTML=mmF.map((f,i)=>`<span style="position:relative"><img src="${f}" style="width:90px;height:68px;object-fit:cover;border-radius:8px"><button class="btn" data-rm="${i}" style="position:absolute;top:-6px;right:-6px;padding:0 6px">×</button></span>`).join(''); $('#mm-p').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ mmF.splice(+b.dataset.rm,1); mmDraw(); }); };
+  $('#mm-f').onchange=async e=>{ for(const f of [...e.target.files]){ if(mmF.length>=3){ toast('Máximo de 3 anexos.'); break; } try{ mmF.push(await mmShrink(f)); }catch(x){ toast('Não consegui ler um dos arquivos.'); } } e.target.value=''; mmDraw(); };
+  $('#ml-new').onclick=()=>{ const j=WS.cur?byItem.get(WS.cur):null; mmF=[]; mmDraw(); $('#mm-d').value=''; $('#mm-s').value=''; $('#mm-t').value=j?'Junta / TAG':'Outro';
+    $('#mm-o').value=j?`CWA ${CWA.id} · item ${j.item} · ${j.tagj} · El. ${j.elev} · Fila ${j.fila} · Eixo ${j.eixo}`:`CWA ${CWA.id}`; openM('#m-mel'); };
+  $('#mm-go').onclick=async()=>{ const d=$('#mm-d').value.trim(); if(d.length<5){ $('#mm-d').focus(); return toast('Descreva a dificuldade.'); }
+    const j=WS.cur?byItem.get(WS.cur):null; const o={ item:j?j.item:null, tag:j?j.tagj:'', tela:$('#mm-t').value, local:$('#mm-o').value.trim(), dif:d, sol:$('#mm-s').value.trim(), origem:'escritório' }; if(mmF.length){ o.foto=mmF[0]; o.fotos=mmF.slice(); }
+    $('#mm-go').disabled=true; try{ await CLOUD.addMelhoria(o); closeM(); toast('Ponto de melhoria registrado.'); }
+    catch(e){ if(e.guardado){ closeM(); toast('Não deu para enviar agora ('+(e.code||e.message)+'). Ficou guardado neste computador e será enviado sozinho.'); mlErrShow(); } else toast('Erro: '+(e.code||e.message)); }
+    finally{ $('#mm-go').disabled=false; } };
 }
 function xlsSave(aoa,name,sheet){ const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map((h,i)=>({wch:Math.min(60,Math.max(10,...aoa.slice(0,200).map(r=>String(r[i]??'').length)))})); XLSX.utils.book_append_sheet(wb,ws,sheet); XLSX.writeFile(wb,name); }
 function exportDesv(){
@@ -4385,7 +4418,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.01-1602'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.02-0758'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();

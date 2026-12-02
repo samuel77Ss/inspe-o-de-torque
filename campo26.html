@@ -172,6 +172,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc)!important;box-sh
 .cwasel{font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:1px 2px;max-width:170px}.cwasel option{color:#111;background:#fff}
 .mlb{margin-top:6px}.mlit{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.02)}.mlit p{margin:6px 0 0;font-size:14px}.mlh{display:flex;gap:8px;align-items:center}.mlh small{color:var(--muted)}.mlst{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(201,164,110,.18);color:#E2C38F}.mlst.analise{background:rgba(95,182,255,.16);color:#8FCBFF}.mlst.feita{background:rgba(34,197,94,.16);color:#6EE7A0}.mlst.recusada{background:rgba(255,99,99,.14);color:#FF9C9C}.mlresp{margin-top:8px;font-size:13.5px;border-left:3px solid #C9A46E;padding-left:8px}
 .projsw{display:flex;gap:4px;padding:4px;margin:0 0 10px;border-radius:12px;background:rgba(10,12,15,.6);border:1px solid rgba(201,164,110,.28)}.projsw button{flex:1;display:flex;flex-direction:column;align-items:center;padding:7px 8px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:700 13.5px/1.15 inherit}.projsw button small{font-size:10.5px;font-weight:500;opacity:.75}.projsw button.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}.projsw button[data-p=novo].on{background:linear-gradient(180deg,#8B7BFF,#5B4BD6);color:#fff}
+.mlthumbs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}.mlth{position:relative;display:inline-block}.mlth img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.12)}.mlth button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#C9A46E;color:#1A1205;font-weight:800}
 </style>
 </head>
 <body>
@@ -756,7 +757,7 @@ function renderMain(){
   $('#m-sair').onclick=()=>CLOUD.logout();
   $('#m-hoje').onclick=()=>openHoje();
   $('#m-mel').onclick=()=>{ $('#menu').classList.remove('on'); openMelh(null); }; $('#m-mmel').onclick=()=>{ $('#menu').classList.remove('on'); openMinhasMelh(); };
-  if(CLOUD.watchMelhorias && !window._melW){ window._melW=1; CLOUD.watchMelhorias(m=>{ MEL=m||{}; if($('#sheet').dataset.mode==='mmel') openMinhasMelh(true); }); }
+  if(CLOUD.watchMelhorias && !window._melW){ window._melW=1; CLOUD.watchMelhorias((m,err)=>{ if(m) MEL=m; window._melErr=err||null; if($('#sheet').dataset.mode==='mmel') openMinhasMelh(true); }); }
   renderList(); updStatus();
 }
 function fillFilters(){ const JP=J.filter(projOK);
@@ -789,7 +790,7 @@ function renderList(){
   document.querySelectorAll('#list .ed').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const it=+e.dataset.ed; openJ(it); renderCorr(byItem.get(it)); });
   document.querySelectorAll('#list .it').forEach(b=>b.onclick=()=>{ const it=+b.dataset.i; if(!selMode) return openJ(it); if(INSP[it]) return toast('Essa junta já tem baixa.'); if(isSub(byItem.get(it))) return toast('Essa junta foi substituída no projeto novo e não vai mais ser montada.'); if(NE[it]) return toast('Essa junta está como não executada – justificada.'); SEL.has(it)?SEL.delete(it):SEL.add(it); renderList(); });
   { const n=['des','elev','fila','eixo','q'].filter(k=>F[k]).length+(F.st!=='pend'?1:0), b=$('#fclr'); if(b){ b.classList.toggle('hide',!n); $('#fclrn').textContent=n?'('+n+')':''; } }
-  renderSelBar(); const cc=$('#chipcf'); if(cc) cc.textContent='⚠ Conferir · '+fmt(J.filter(isPend).length); const cr=$('#chipref'); if(cr) cr.textContent='Reforços · '+fmt(J.filter(isRef).length); const cs=$('#chipsub'); if(cs) cs.textContent='Substituídas · '+fmt(J.filter(isSub).length); const cn=$('#chipne'); if(cn){ const nn=Object.keys(NE).length; cn.textContent='Não executadas'+(nn?' · '+nn:''); }
+  renderSelBar(); const cc=$('#chipcf'); if(cc) cc.textContent='⚠ Conferir · '+fmt(J.filter(isPend).length); const cr=$('#chipref'); if(cr) cr.textContent='Reforços · '+fmt(J.filter(isRef).length); const cs=$('#chipsub'); if(cs){ const ns=J.filter(isSub).length; cs.textContent='Substituídas · '+fmt(ns); cs.style.display=ns?'':'none'; } const cn=$('#chipne'); if(cn){ const nn=Object.keys(NE).length; cn.textContent='Não executadas'+(nn?' · '+nn:''); }
   const m=$('#more'); if(m) m.onclick=()=>{page++; renderList();};
   const tot=J.filter(j=>!isSub(j)&&projOK(j)).length, ok=J.filter(j=>INSP[j.item]&&!isSub(j)&&projOK(j)).length;
   $('#pbar').style.width=(tot?ok/tot*100:0).toFixed(1)+'%'; $('#pn').innerHTML=`<b>${fmt(ok)}</b> / ${fmt(tot)} juntas${PROJ?(PROJ==='novo'?' · projeto novo':' · projeto antigo'):''}`;
@@ -995,23 +996,29 @@ function openMelh(j){
     <label class="f"><span>Onde</span><input type="text" id="mlo" value="${esc(onde)}"></label>
     <label class="f"><span>Qual a dificuldade? (obrigatório)</span><textarea id="mld" rows="3" placeholder="Ex.: o TAG da viga no sistema não bate com o desenho"></textarea></label>
     <label class="f"><span>Qual a solução que você sugere?</span><textarea id="mls" rows="3" placeholder="Ex.: trocar para 1215B, conforme o desenho 1108"></textarea></label>
-    <label class="f"><span>Foto (opcional)</span><input type="file" id="mlf" accept="image/*"></label><div id="mlp"></div>
+    <label class="f"><span>Anexar foto ou print (opcional, até 3)</span><input type="file" id="mlf" accept="image/*" multiple></label><div id="mlp" class="mlthumbs"></div>
     <div class="btns"><button class="btn" id="mlback">${j?'Voltar':'Cancelar'}</button><button class="btn primary" id="mlgo">Enviar</button></div>`;
   $('#sheet').classList.add('on'); $('#sbg').classList.add('on'); $('#sheet').scrollTop=0;
-  let foto=null;
+  let fotos=[];
   $('#sx').onclick=closeSheet; $('#mlback').onclick=()=>{ if(j){ cur=j.item; renderJ(); } else closeSheet(); };
-  $('#mlf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ foto=await shrinkImg(f); $('#mlp').innerHTML=`<img src="${foto}" style="max-width:100%;border-radius:10px;margin:-2px 0 10px">`; }catch(x){ toast('Não consegui ler a foto.'); } };
+  const drawF=()=>{ $('#mlp').innerHTML=fotos.map((f,i)=>`<span class="mlth"><img src="${f}"><button data-rm="${i}" aria-label="Remover">×</button></span>`).join(''); $('#mlp').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ fotos.splice(+b.dataset.rm,1); drawF(); }); };
+  $('#mlf').onchange=async e=>{ for(const f of [...e.target.files]){ if(fotos.length>=3){ toast('Máximo de 3 anexos.'); break; } try{ fotos.push(await shrinkImg(f)); }catch(x){ toast('Não consegui ler um dos arquivos.'); } } e.target.value=''; drawF(); };
   $('#mlgo').onclick=async()=>{ const d=$('#mld').value.trim(); if(d.length<5){ $('#mld').focus(); return toast('Descreva a dificuldade.'); }
-    const o={ item:j?j.item:null, tag:j?tagTxt(j):'', tela:$('#mlt').value, local:$('#mlo').value.trim(), dif:d, sol:$('#mls').value.trim(), origem:'campo' }; if(foto) o.foto=foto;
-    $('#mlgo').disabled=true; try{ await CLOUD.addMelhoria(o); toast('Ponto de melhoria enviado. Obrigado!'); if(j){ cur=j.item; renderJ(); } else closeSheet(); }catch(x){ $('#mlgo').disabled=false; toast('Não consegui enviar: '+(x.code||x.message)); } };
+    const o={ item:j?j.item:null, tag:j?tagTxt(j):'', tela:$('#mlt').value, local:$('#mlo').value.trim(), dif:d, sol:$('#mls').value.trim(), origem:'campo' }; if(fotos.length){ o.foto=fotos[0]; o.fotos=fotos; }
+    $('#mlgo').disabled=true; $('#mlgo').textContent='Enviando…';
+    try{ await CLOUD.addMelhoria(o); toast('✔ Ponto de melhoria enviado ao escritório. Acompanhe em Menu › Minhas melhorias.'); if(j){ cur=j.item; renderJ(); } else closeSheet(); }
+    catch(x){ if(x.guardado){ toast('Não deu para enviar agora ('+(x.code||x.message)+'). Ficou guardado no celular e será enviado sozinho quando possível.'); if(j){ cur=j.item; renderJ(); } else closeSheet(); } else { $('#mlgo').disabled=false; $('#mlgo').textContent='Enviar'; toast('Não consegui enviar: '+(x.code||x.message)); } } };
 }
 const MEL_ST={nova:'Nova',analise:'Em análise',feita:'Feita',recusada:'Não vai ser feita'};
 function openMinhasMelh(keep){
   $('#sheet').dataset.mode='mmel';
   const me=CLOUD.user?CLOUD.user.email:''; const L=Object.values(MEL).filter(m=>m.por===me).sort((a,b)=>String(b.quando).localeCompare(String(a.quando)));
+  const pend=CLOUD.melPendentes?CLOUD.melPendentes():0;
   $('#sheet').innerHTML=`<div class="grab"></div><div class="hd"><h2>Minhas melhorias</h2><button class="x" id="sx">×</button></div>
+    ${pend?`<div class="note">📤 ${pend} ponto(s) guardado(s) no celular, aguardando envio.${window._melErr?' Motivo: '+esc(window._melErr):''}</div>`:''}
+    ${(!pend&&window._melErr)?`<div class="note">Não consegui ler os pontos enviados (${esc(window._melErr)}). Avise o escritório.</div>`:''}
     ${L.length? L.map(m=>`<div class="mlit"><div class="mlh"><span class="mlst ${m.status||'nova'}">${MEL_ST[m.status||'nova']}</span><small>CWA ${esc(m.cwa||'')} · ${esc(m.tela||'')}</small></div>
-      <p>${esc(m.dif)}</p>${m.sol?`<p class="muted">Sugestão: ${esc(m.sol)}</p>`:''}${m.resp?`<div class="mlresp"><b>Resposta do escritório:</b> ${esc(m.resp)}</div>`:''}</div>`).join('') : '<p class="muted">Você ainda não enviou nenhum ponto de melhoria.</p>'}
+      <p>${esc(m.dif)}</p>${m.sol?`<p class="muted">Sugestão: ${esc(m.sol)}</p>`:''}${(m.fotos||(m.foto?[m.foto]:[])).length?`<div class="mlthumbs">${(m.fotos||[m.foto]).map(f=>`<span class="mlth"><img src="${f}"></span>`).join('')}</div>`:''}${m.resp?`<div class="mlresp"><b>Resposta do escritório:</b> ${esc(m.resp)}</div>`:''}</div>`).join('') : '<p class="muted">Você ainda não enviou nenhum ponto de melhoria.</p>'}
     <div class="btns"><button class="btn primary" id="mlnew">💡 Novo ponto de melhoria</button></div>`;
   if(!keep){ $('#sheet').classList.add('on'); $('#sbg').classList.add('on'); $('#sheet').scrollTop=0; }
   $('#sx').onclick=closeSheet; $('#mlnew').onclick=()=>openMelh(null);
@@ -1133,7 +1140,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.01-1602'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.02-0758'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();

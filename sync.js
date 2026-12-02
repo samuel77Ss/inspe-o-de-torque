@@ -39,6 +39,7 @@
       unsubs.push(FB.onSnapshot(FB.collection(db,'correcoes'+SUF), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); H.onCorr && H.onCorr(m); }, ()=>{}));
       try{ const a=await FB.getDoc(FB.doc(db,'admins',u.uid)); C.isAdmin=a.exists(); }catch(e){ C.isAdmin=false; }
       if(MW){ const u2=C.watchMelhorias(MW); if(u2) unsubs.push(u2); }
+      C.retryMelhorias().then(n=>{ if(n&&H.onStatus) H.onStatus(n+' ponto(s) de melhoria que estavam guardados no aparelho foram enviados.'); }).catch(()=>{});
       unsubs.push(FB.onSnapshot(FB.doc(db,'config','torquimetros'), s=>{ if(s.exists() && H.onTm) H.onTm(s.data().lista||[]); }, ()=>{}));
     });
   }
@@ -129,14 +130,25 @@
   // ---------------- PONTOS DE MELHORIA (inspetores relatam dificuldade + solução; todas as CWAs numa coleção só) ----------------
   let MW=null;
   C.watchMelhorias = function(cb){ MW=cb;
-    if(C.mode==='firebase'){ if(!db) return; return FB.onSnapshot(FB.collection(db,'melhorias'), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); MW&&MW(m); }, ()=>{}); }
+    if(C.mode==='firebase'){ if(!db||!C.user) return; return FB.onSnapshot(FB.collection(db,'melhorias'), snap=>{ C.melErr=null; const m={}; snap.forEach(d=>m[d.id]=d.data()); MW&&MW(m); }, err=>{ C.melErr=err.code||err.message; MW&&MW(null,C.melErr); }); }
     setTimeout(()=>{ MW&&MW(dLoad().melh||{}); },0);
   };
+  const MPK='mel_pend_v1';
+  const mpLoad=()=>{ try{ return JSON.parse(localStorage.getItem(MPK)||'[]'); }catch(e){ return []; } };
+  const mpSave=l=>{ try{ localStorage.setItem(MPK,JSON.stringify(l)); }catch(e){} };
+  C.melPendentes=()=>mpLoad().length;
+  C.retryMelhorias = async function(){ if(C.mode!=='firebase'||!C.user) return 0; const L=mpLoad(); if(!L.length) return 0; const rest=[]; let ok=0;
+    for(const d of L){ try{ d.por=C.user.email; d.nome=d.nome||C.user.nome; d.quando=stamp(); await FB.setDoc(FB.doc(db,'melhorias',d.id), d); ok++; }catch(e){ C.melErr=e.code||e.message; rest.push(d); } }
+    mpSave(rest); return ok; };
   C.addMelhoria = function(o){
     const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     const data=Object.assign({ id, cwa:CWAID, status:'nova', resp:'' }, o, { por:C.user?C.user.email:'', nome:C.user?C.user.nome:'', quando:stamp() });
     Object.keys(data).forEach(k=>{ if(data[k]===undefined) delete data[k]; });
-    if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'melhorias',id), data);
+    if(C.mode==='firebase'){
+      const keep=()=>{ const l=mpLoad(); if(!l.some(x=>x.id===id)){ const c=Object.assign({},data); delete c.quando; l.push(c); mpSave(l); } };
+      const t=new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error('sem resposta do servidor'),{code:'timeout'})),12000));
+      return Promise.race([FB.setDoc(FB.doc(db,'melhorias',id), data), t]).catch(e=>{ keep(); C.melErr=e.code||e.message; e.guardado=true; throw e; });
+    }
     const x=dLoad(); x.melh=x.melh||{}; x.melh[id]=Object.assign(data,{quando:new Date().toISOString()}); dSave(x); setTimeout(()=>MW&&MW(dLoad().melh||{}),0); return Promise.resolve();
   };
   C.updMelhoria = function(id, patch){
