@@ -527,6 +527,11 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;align-items:center}.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.lgd .dA{background:#F5C247}.lgd .dB{background:#5FB6FF}
 .m3lbl{position:absolute;pointer-events:none;transform:translate(-50%,-100%);padding:3px 8px;border-radius:6px;font:700 12px/1.2 inherit;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.45);z-index:4}
 .m3lbl.a{background:#F5C247;color:#2A1E00}.m3lbl.b{background:#5FB6FF;color:#04233F}
+.mlbadge{display:none;margin-left:auto;min-width:18px;padding:0 6px;border-radius:999px;background:#C9A46E;color:#1A1205;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.wloc{display:flex;gap:6px}.wloc select{min-width:78px;max-width:112px}
+.projsw{position:absolute;top:14px;right:14px;z-index:6;display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:rgba(10,12,15,.72);border:1px solid rgba(201,164,110,.28);vertical-align:middle}
+.projsw button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:5px 12px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:600 13px/1.15 inherit;cursor:pointer}
+.projsw button small{font-size:10.5px;font-weight:500;opacity:.75}.projsw button.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}.projsw button[data-p=novo].on{background:linear-gradient(180deg,#8B7BFF,#5B4BD6);color:#fff}
 </style>
 </head>
 <body>
@@ -576,6 +581,7 @@ window.PFX&&window.PFX.dim(true);</script>
     <button class="nav" data-v="torq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Torquímetros <span id="tm-badge" style="margin-left:auto"></span></button>
     <button class="nav" data-v="dados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Importar / Exportar</button>
     <button class="nav" data-v="relatorio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Relatórios</button>
+    <button class="nav" data-v="melhorias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Melhorias<span class="mlbadge" id="ml-badge"></span></button>
     <div class="side-foot"><b class="ver">Versão 0.5 · Industrial</b><br>Pipe Rack Trecho 2 · CWA 26 · Lotes PR5B / AM22<br>Desenhos DF 1303 · SD 0417 e 0717<br>Modelo 3D: só reforço 0417-SD-00001</div>
   </aside>
   <main>
@@ -634,7 +640,7 @@ window.PFX&&window.PFX.dim(true);</script>
         <div class="card wslist">
           <div class="tablehd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Conexões da CWA</span>
             <div class="filters" style="margin:0 0 0 auto;flex-wrap:nowrap">
-              <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="wq" placeholder="Buscar por viga, ligação, fila ou eixo…"></div>
+              <div class="wloc" title="Filtrar por local"><select id="wel" aria-label="Elevação"></select><select id="wfi" aria-label="Fila"></select><select id="wex" aria-label="Eixo"></select></div><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="wq" placeholder="Buscar por viga, ligação, fila ou eixo…"></div>
               <select id="wdes"></select>
               <select id="wst"><option value="">Todos</option><option>Pendente</option><option>Inspecionado</option><option value="__cf">⚠ Conferir</option><option value="__corr">Corrigidas no campo</option><option value="__ref">Reforços</option><option value="Substituída">Substituídas</option></select>
             </div>
@@ -741,6 +747,18 @@ window.PFX&&window.PFX.dim(true);</script>
         <div class="note"><b>Relatório de Torqueamento de Parafusos de Estruturas – 447.QUA.FP-69.</b> O relatório sai no modelo Excel do cliente, com <b>20 juntas por página</b> (uma aba por página). Cada página traz os torquímetros usados naquelas juntas: nº, certificado, calibração e vencimento. Entram as juntas com status <b>Inspecionado</b> e com o nº do relatório preenchido na baixa.</div>
         <div class="card" id="r-new"></div>
         <div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;flex:1">Relatórios gerados</h3><button class="btn" id="r-renum" title="Renumera os relatórios desta CWA em sequência, a partir de 0001, na ordem em que foram gerados">Renumerar desde 0001</button><button class="btn" id="r-reset" title="Faz o próximo relatório continuar do maior número que ainda existe (ou 0001 se não houver nenhum)">Reiniciar numeração</button></div><div id="r-list"></div></div>
+      </div>
+    </section>
+    <section class="view" id="v-melhorias">
+      <div class="stack">
+        <div class="note"><b>Pontos de melhoria.</b> Dificuldades que os inspetores encontraram (no celular ou aqui), com a solução que sugerem. Mude o status e responda – o inspetor vê a resposta no celular. Use <b>Exportar para atualização</b> e mande a planilha para o Claude atualizar o sistema.</div>
+        <div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <h3 style="margin:0;flex:1">Pontos lançados</h3>
+          <select id="ml-fst"><option value="abertos">Abertos (nova / em análise)</option><option value="">Todos</option><option value="nova">Nova</option><option value="analise">Em análise</option><option value="feita">Feita</option><option value="recusada">Não vai ser feita</option></select>
+          <select id="ml-fcwa"><option value="">Todas as CWAs</option></select>
+          <button class="btn" id="ml-new">💡 Novo ponto</button><button class="btn" id="ml-exp">Exportar para atualização</button></div>
+          <div class="tblw" style="margin-top:12px;max-height:64vh;overflow:auto"><table class="tbl"><thead><tr><th>Data</th><th>CWA</th><th>Quem</th><th>Assunto / onde</th><th>Dificuldade</th><th>Solução sugerida</th><th>Foto</th><th>Status</th><th>Resposta</th><th></th></tr></thead><tbody id="ml-body"></tbody></table></div>
+        </div>
       </div>
     </section>
   </main>
@@ -2788,6 +2806,7 @@ const torqueTxt = (j,k)=> isMan(j)? 'Aperto manual' : diams(j).map(d=>{const t=t
 const pares = j=>{ const a=String(j.diam||'').split(' / '), b=String(j.comp||'').split(' / '); return a.map((d,i)=>d? ((b[i]==='—')? d+' (chumbador)' : d+' x '+(b[i]||'?')):'').filter(Boolean); };
 const J = BASE.map((r,i)=>{const o={item:i+1}; COLS.forEach((k,j)=>o[k]=r[j]); o.qtd = (o.qtd===''||o.qtd==null)?null:Number(o.qtd); o.sub=+o.sub||0; o.ref=+o.ref||0; o.tqn=+o.tqn||0; o.nt=+o.nt||0; o.dshort=o.ref?'Reforço':String(o.des).slice(-4); o.tagj=o.tagj||(o.peca+' / '+o.lig); return o;}).filter(o=>!o.rep);
 // TAG / junção padronizado: 1º a peça da baixa, depois talas/gussets, por último o apoio; o TAG pesquisado vai para a frente
+function wsW(){ return (WS.words&&WS.words.length)? WS.words : (WS.pickWord? [String(WS.pickWord).toLowerCase()] : []); }
 function tagToks(j,words){ let t=String(j.tagj).split(' / '); if(words&&words.length){ const k=t.findIndex(x=>words.some(w=>w.length>=3&&x.toLowerCase().includes(w))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; } return t; }
 const tagMain=(j,w)=>tagToks(j,w)[0], tagRest=(j,w)=>tagToks(j,w).slice(1).join(' / ')||'—', tagAll=j=>j.tagj;
 const byItem = new Map(J.map(j=>[j.item,j]));
@@ -2839,8 +2858,8 @@ const st = j=> S.insp[j.item]? 'Inspecionado' : isSub(j)? 'Substituída' : NE[j.
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),3200); }
 
 // ---------- navegação ----------
-const TITLES={inicio:'Início',painel:'Painel',juntas:'Lista de juntas',dados:'Importar / Exportar',torq:'Torquímetros e torque',relatorio:'Relatórios'};
-function go(v){ const mm=document.querySelector('main'); if(mm&&document.querySelector('.view.on')&&document.querySelector('.view.on').id!=='v-'+v) mm.scrollTop=0; document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); $('#title').textContent=TITLES[v]; if(v==='inicio')wsShow(); if(v==='painel')renderPainel(); if(v==='juntas')renderTable(); if(v==='relatorio')renderRel(); if(v==='torq')renderTorq(); }
+const TITLES={inicio:'Início',painel:'Painel',juntas:'Lista de juntas',dados:'Importar / Exportar',torq:'Torquímetros e torque',relatorio:'Relatórios',melhorias:'Pontos de melhoria'};
+function go(v){ const mm=document.querySelector('main'); if(mm&&document.querySelector('.view.on')&&document.querySelector('.view.on').id!=='v-'+v) mm.scrollTop=0; document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); $('#title').textContent=TITLES[v]; if(v==='inicio')wsShow(); if(v==='painel')renderPainel(); if(v==='juntas')renderTable(); if(v==='relatorio')renderRel(); if(v==='torq')renderTorq(); if(v==='melhorias')renderMelh(); }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 // ---------- painel ----------
@@ -3561,17 +3580,63 @@ window.__mainInst=mainInst;
 let M3 = null;               // modelo 3D carregado
 
 function wsInitLists(){
+  if(PROJ===null&&!wsInitLists._p){ wsInitLists._p=1; try{ projInit(); }catch(e){ console.error(e); } }
   const ds=[...new Set(J.map(j=>j.des))].sort();
   $('#wdes').innerHTML='<option value="">Todos os desenhos</option>'+ds.map(d=>`<option value="${esc(d)}">${esc(d.replace('DF-C-0415-13-59800-','Des. '))}</option>`).join('');
   ['#wq','#wdes','#wst'].forEach(s=>$(s).addEventListener('input',()=>{WS.page=0;wsRenderList();}));
+  ['#wel','#wfi','#wex'].forEach(s=>$(s).addEventListener('change',()=>{ WS.page=0; wsLocFill(); wsRenderList(); if(($('#wel').value||$('#wfi').value||$('#wex').value)&&M3) wsLocFit(); }));
+  wsLocFill();
   $('#wprev').onclick=()=>{WS.page--;wsRenderList();}; $('#wnext').onclick=()=>{WS.page++;wsRenderList();};
+}
+
+// ---------- filtro por local (elevação / fila base / eixo base) ----------
+const locB=v=>String(v||'').trim().split(/[+−\-\s(]/)[0];
+const natSort=(a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true});
+function wsLocFill(){
+  const base=J.filter(projOK), el=$('#wel').value, fi=$('#wfi').value, ex=$('#wex').value;
+  const opt=(id,lab,vals,cur)=>{ $(id).innerHTML=`<option value="">${lab}</option>`+vals.map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`).join(''); if(cur&&!vals.includes(cur)) $(id).value=''; };
+  const u=a=>[...new Set(a.filter(Boolean))].sort(natSort);
+  opt('#wel','Elevação',u(base.filter(j=>(!fi||locB(j.fila)===fi)&&(!ex||locB(j.eixo)===ex)).map(j=>j.elev)),el);
+  opt('#wfi','Fila',u(base.filter(j=>(!el||j.elev===el)&&(!ex||locB(j.eixo)===ex)).map(j=>locB(j.fila))),fi);
+  opt('#wex','Eixo',u(base.filter(j=>(!el||j.elev===el)&&(!fi||locB(j.fila)===fi)).map(j=>locB(j.eixo))),ex);
+}
+function wsLocFit(){ try{ const its=new Set(); WS.list.forEach(j=>(rowInst.get(j.item)||[]).forEach(a=>its.add(a))); if(!its.size) return; const b=m3InstBox(its); if(!b.isEmpty()) m3View(b,true,true); }catch(e){} }
+// ---------- projeto antigo x projeto novo (CWA com reforço): 3D separado, relatórios juntos ----------
+let PROJ=null; const HASPROJ=()=>J.some(j=>isRef(j))&&J.some(j=>!isRef(j));
+function projOK(j){ if(!PROJ) return true; return PROJ==='novo'? isRef(j) : !isRef(j); }
+function projInit(){
+  if(!HASPROJ()) return; let p='antigo'; try{ p=localStorage.getItem('proj_cwa'+CWA.id)||'antigo'; }catch(e){}
+  PROJ=p==='novo'?'novo':'antigo';
+  const bar=document.createElement('div'); bar.className='projsw'; bar.id='projsw';
+  bar.innerHTML=`<button data-p="antigo">Projeto antigo<small>sem reforço</small></button><button data-p="novo">Projeto novo<small>com reforço</small></button>`;
+  const host=$('#viewer')||document.querySelector('.vtoggle')?.parentNode; if(host){ if(getComputedStyle(host).position==='static') host.style.position='relative'; host.appendChild(bar); } else document.body.appendChild(bar);
+  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>projSet(b.dataset.p));
+  projMark();
+}
+function projMark(){ document.querySelectorAll('#projsw button').forEach(b=>b.classList.toggle('on',b.dataset.p===PROJ)); const t=$('#prog-title'); if(t) t.textContent=PROJ==='novo'?'Progresso – projeto novo (reforço)':'Progresso – projeto antigo'; }
+function projSet(p){ if(p===PROJ) return; PROJ=p; try{ localStorage.setItem('proj_cwa'+CWA.id,p); }catch(e){}
+  projMark(); if(WS.cur&&!projOK(byItem.get(WS.cur))){ WS.cur=null; } WS.inst=null; WS.page=0; wsLocFill(); m3ApplyProj(); if(M3) m3Highlight([]); wsRenderList(); wsConnCard(); wsBaixaCard(); wsProgress();
+  toast(p==='novo'?'Projeto novo: só o IFC novo no 3D e só as juntas de reforço na lista.':'Projeto antigo: só o IFC antigo no 3D e só as juntas do projeto antigo na lista.'); }
+function m3ApplyProj(){ if(!M3||!PROJ) return;
+  const hide=a=> PROJ==='novo'? GONEI.has(a) : (NEWI.has(a)||MISSI.has(a));
+  const touched=new Set();
+  for(let e=0;e<M3.el.length;e++){ const a=M3.elInst[e], m=M3.chunks[M3.elChunk[e]], pos=m.geometry.attributes.position;
+    if(!m.userData.orig) m.userData.orig=pos.array.slice(0);
+    const o=m.userData.orig, p=pos.array, lv=M3.elLocalV[e], n=M3.vs[e], h=hide(a);
+    if(h){ for(let v=0;v<n;v++){ p[(lv+v)*3]=o[lv*3]; p[(lv+v)*3+1]=o[lv*3+1]; p[(lv+v)*3+2]=o[lv*3+2]; } }
+    else { for(let v=0;v<n*3;v++) p[lv*3+v]=o[lv*3+v]; }
+    touched.add(m); }
+  touched.forEach(m=>m.geometry.attributes.position.needsUpdate=true);
 }
 function wsFilter(){
   const q=$('#wq').value.trim().toLowerCase(), d=$('#wdes').value, s=$('#wst').value, words=q?q.split(/\s+/):[];
   WS.words=words;
   const instSet = WS.inst!=null? new Set(instRows.get(WS.inst)||[]) : null;
+  const fel=$('#wel').value, ffi=$('#wfi').value, fex=$('#wex').value;
   WS.list=J.filter(j=>{
     if(instSet && !instSet.has(j.item)) return false;
+    if(!projOK(j)) return false;
+    if(fel&&j.elev!==fel) return false; if(ffi&&locB(j.fila)!==ffi) return false; if(fex&&locB(j.eixo)!==fex) return false;
     if(d&&j.des!==d) return false; if(s==='__cf'){ if(!isPend(j)) return false; } else if(s==='__corr'){ if(!CORR[j.item]) return false; } else if(s==='__ref'){ if(!isRef(j)) return false; } else if(s==='__nt'){ if(!(isRef(j)&&j.nt)) return false; } else if(s==='__sub2'){ if(j.sub!==2) return false; } else if(s==='Pendente'){ if(st(j)!=='Pendente') return false; } else if(s&&st(j)!==s) return false;
     if(words.length){ const h=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.dshort).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||h.includes(w))) return false; }
     return true; });
@@ -3595,8 +3660,8 @@ function wsRenderList(){
   if(WS.inst!=null) $('#wclr').onclick=()=>{ WS.inst=null; wsRenderList(); };
 }
 function wsProgress(){
-  const JA=J.filter(j=>!isSub(j)), t=JA.length, ok=JA.filter(j=>S.insp[j.item]).length, p=pct(ok,t);
-  $('#prog-card').innerHTML=`<div class="chd" style="margin-bottom:4px">Progresso da CWA <span style="margin-left:auto;font-size:20px">${p.toFixed(0)}%</span></div><div class="pbar"><i style="width:${p}%"></i></div><div class="muted" style="font-size:13px">${fmt(ok)} de ${fmt(t)} conexões baixadas</div>`;
+  const JA=J.filter(j=>!isSub(j)&&projOK(j)), t=JA.length, ok=JA.filter(j=>S.insp[j.item]).length, p=pct(ok,t);
+  $('#prog-card').innerHTML=`<div class="chd" style="margin-bottom:4px"><span id="prog-title">${PROJ?(PROJ==='novo'?'Progresso – projeto novo (reforço)':'Progresso – projeto antigo'):'Progresso da CWA'}</span> <span style="margin-left:auto;font-size:20px">${p.toFixed(0)}%</span></div><div class="pbar"><i style="width:${p}%"></i></div><div class="muted" style="font-size:13px">${fmt(ok)} de ${fmt(t)} conexões baixadas</div>`;
 }
 function wsConnCard(){
   const j=WS.cur?byItem.get(WS.cur):null;
@@ -3609,7 +3674,7 @@ function wsConnCard(){
   }
   const v=S.insp[j.item], has3d=(rowInst.get(j.item)||new Set()).size>0;
   $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Conexão selecionada <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${v?'<span class="pill ok">Baixado</span>':NE[j.item]?'<span class="pill ne">Não executada</span>':'<span class="pill pend">Pendente</span>'}<button class="clrsel" onclick="wsClearSel()" title="Limpar seleção (Esc)">✕ Limpar</button></span></div>
-    <div class="tagbig"><span class="pA">${esc(tagMain(j,WS.words))}</span><span class="lnk">↔</span><span class="pB">${esc(tagRest(j,WS.words))}</span><button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt lgd"><span><i class="dA"></i>peça da baixa</span><span><i class="dB"></i>ligada a</span><span class="muted">cores iguais às do 3D</span></div>
+    <div class="tagbig"><span class="pA">${esc(tagMain(j,wsW()))}</span><span class="lnk">↔</span><span class="pB">${esc(tagRest(j,wsW()))}</span><button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt lgd"><span><i class="dA"></i>peça da baixa</span><span><i class="dB"></i>ligada a</span><span class="muted">cores iguais às do 3D</span></div>
     <div class="cgrid">
       <div class="full"><small>Tipo</small>${esc(j.tipo)}</div>
       <div><small>Localização</small>Fila ${esc(j.fila)} / Eixo ${esc(j.eixo)}</div><div><small>Elevação</small>${esc(j.elev)}</div>
@@ -3672,7 +3737,7 @@ function wsNext(){
 }
 function wsRefresh(){ wsRenderList(); wsConnCard(); wsBaixaCard(); wsProgress(); if(M3&&WS.statusColors) bxApply(false); }
 // limpar a seleção (sair da junta / peça escolhida)
-function wsClearSel(){
+function wsClearSel(){ WS.pickWord=null;
   WS.cur=null; WS.inst=null;
   if(M3){ m3Highlight([],[]); if(WS.statusColors) $('#vhint').style.display='none'; }
   wsFilter(); wsRenderList(); wsConnCard(); wsBaixaCard(); toast('Seleção limpa.');
@@ -3680,7 +3745,7 @@ function wsClearSel(){
 window.wsClearSel=wsClearSel;
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !document.querySelector('.modal.on') && (WS.cur!=null||WS.inst!=null) && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')) wsClearSel(); });
 function wsSelect(item, fly){
-  WS.cur=item; wsRenderList(); wsConnCard(); wsBaixaCard();
+  if(!wsSelect._keep) WS.pickWord=null; WS.cur=item; wsRenderList(); wsConnCard(); wsBaixaCard();
   if(M3) m3HighlightRow(item, fly);
   const tr=$('#wbody tr.cur'); if(tr) tr.scrollIntoView({block:'nearest'});
 }
@@ -3793,6 +3858,7 @@ function m3Build(meta,P,L,BP,BD){
   J.forEach(j=>{ let x=0,y=0,z=0,n=0; (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[0].forEach(bi=>{ x+=bolts[bi*3]; y+=bolts[bi*3+1]; z+=bolts[bi*3+2]; n++; }); }); if(n) M3.rowCent.set(j.item,[x/n,y/n,z/n]); });
   m3Resize(); new ResizeObserver(m3Resize).observe(wrap);
   m3View(all,false);
+  try{ m3ApplyProj(); }catch(e){ console.error(e); }
   (function loop(){ requestAnimationFrame(loop); if(M3.anim) M3.anim(); controls.update(); renderer.render(scene,camera); m3LblPos(); })();
   // picking
   let down=null; const ray=new T.Raycaster();
@@ -3927,7 +3993,7 @@ function m3HighlightRow(item,fly){
 // separa a peça da baixa (amarela) das peças ligadas (azul) e escreve o TAG em cima de cada uma
 function m3MarkMain(j){ if(!M3||!M3.highlighted.size) return;
   const mk=s=>(String(s||'').match(/\b\d{3,5}[A-Z]{1,2}\b/g)||[]);
-  const mainM=mk(tagMain(j,WS.words))[0], hl=[...M3.highlighted]; let main=new Set();
+  const mainM=mk(tagMain(j,wsW()))[0], hl=[...M3.highlighted]; let main=new Set();
   if(mainM) hl.forEach(a=>{ if(M3.instName[a]===mainM) main.add(a); });
   if(!main.size&&mainInst.has(j.item)){ const a=mainInst.get(j.item); (M3.TW.get(a)||[a]).forEach(b=>{ if(M3.highlighted.has(b)) main.add(b); }); }
   if(!main.size||main.size===hl.length) { m3Recolor(); return; }
@@ -3985,6 +4051,39 @@ function renderDesv(){
   $('#dv-list').querySelectorAll('[data-dv3]').forEach(b=>b.onclick=()=>{ const d=DESV.find(x=>x.id===+b.dataset.dv3); closeM(); go('inicio'); setTimeout(()=>{ if(!M3) return; const T=M3.T; M3.highlighted=new Set(); m3Recolor(); const bx=new T.Box3(new T.Vector3(...d.box[0]),new T.Vector3(...d.box[1])); m3View(bx,true,false); toast('Desvio '+d.id+': vermelho = sai (projeto antigo) · roxo = entra (projeto novo).'); },400); });
 }
 function openDesv(){ renderDesv(); openM('#m-desv'); }
+
+// ---------- PONTOS DE MELHORIA ----------
+let MELH={};
+const MLST={nova:'Nova',analise:'Em análise',feita:'Feita',recusada:'Não vai ser feita'};
+const mlDate=q=>{ try{ const d=q&&q.toDate?q.toDate():new Date(q); return isNaN(d)?'':d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+function mlList(){ const fs=$('#ml-fst').value, fc=$('#ml-fcwa').value;
+  return Object.values(MELH).filter(m=>(!fc||m.cwa===fc)&&(!fs||(fs==='abertos'?['nova','analise'].includes(m.status||'nova'):(m.status||'nova')===fs)))
+    .sort((a,b)=>String(mlDate(b.quando)).localeCompare(String(mlDate(a.quando)))||0).sort((a,b)=>{ const t=x=>x.quando&&x.quando.toMillis?x.quando.toMillis():Date.parse(x.quando)||0; return t(b)-t(a); }); }
+function mlBadge(){ const n=Object.values(MELH).filter(m=>(m.status||'nova')==='nova').length; const b=$('#ml-badge'); if(b){ b.textContent=n||''; b.style.display=n?'inline-block':'none'; } }
+function renderMelh(){
+  const cw=[...new Set(Object.values(MELH).map(m=>m.cwa).filter(Boolean))].sort(); const sel=$('#ml-fcwa'), keep=sel.value; sel.innerHTML='<option value="">Todas as CWAs</option>'+cw.map(c=>`<option value="${esc(c)}">CWA ${esc(c)}</option>`).join(''); sel.value=keep;
+  const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin, L=mlList();
+  $('#ml-body').innerHTML=L.length? L.map(m=>`<tr data-id="${esc(m.id)}"><td class="muted" style="white-space:nowrap">${esc(mlDate(m.quando))}</td><td>${esc(m.cwa||'')}</td><td>${esc(m.nome||m.por||'')}<br><small class="muted">${esc(m.origem||'')}</small></td>
+    <td class="wrap"><b>${esc(m.tela||'')}</b><br><small class="muted">${esc(m.local||'')}</small></td><td class="wrap">${esc(m.dif||'')}</td><td class="wrap">${esc(m.sol||'')}</td>
+    <td>${m.foto?`<a href="#" data-foto="${esc(m.id)}"><img src="${m.foto}" style="width:64px;height:48px;object-fit:cover;border-radius:6px"></a>`:'<span class="muted">—</span>'}</td>
+    <td>${adm?`<select data-st="${esc(m.id)}">${Object.entries(MLST).map(([k,v])=>`<option value="${k}" ${(m.status||'nova')===k?'selected':''}>${v}</option>`).join('')}</select>`:esc(MLST[m.status||'nova'])}</td>
+    <td class="wrap">${adm?`<textarea data-resp="${esc(m.id)}" rows="2" style="min-width:180px">${esc(m.resp||'')}</textarea>`:esc(m.resp||'')}${m.respPor?`<br><small class="muted">${esc(m.respPor)}</small>`:''}</td>
+    <td>${adm&&window.CLOUD&&CLOUD.isAdmin?`<button class="btn" data-del="${esc(m.id)}" title="Apagar">×</button>`:''}</td></tr>`).join('') : '<tr><td colspan="10" class="empty">Nenhum ponto de melhoria com esse filtro.</td></tr>';
+  $('#ml-body').querySelectorAll('[data-st]').forEach(x=>x.onchange=()=>CLOUD.updMelhoria(x.dataset.st,{status:x.value}).then(()=>toast('Status atualizado.')).catch(e=>toast('Erro: '+(e.code||e.message))));
+  $('#ml-body').querySelectorAll('[data-resp]').forEach(x=>x.onchange=()=>CLOUD.updMelhoria(x.dataset.resp,{resp:x.value.trim()}).then(()=>toast('Resposta salva – o inspetor vê no celular.')).catch(e=>toast('Erro: '+(e.code||e.message))));
+  $('#ml-body').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{ if(confirm('Apagar este ponto de melhoria?')&&confirm('Tem certeza? Não dá para desfazer.')) CLOUD.delMelhoria(x.dataset.del).catch(e=>toast('Erro: '+(e.code||e.message))); });
+  $('#ml-body').querySelectorAll('[data-foto]').forEach(x=>x.onclick=e=>{ e.preventDefault(); const m=MELH[x.dataset.foto]; const w=window.open(''); if(w) w.document.write(`<img src="${m.foto}" style="max-width:100%">`); });
+}
+function mlInit(){
+  if(!window.CLOUD||!CLOUD.watchMelhorias) return;
+  CLOUD.watchMelhorias(m=>{ MELH=m||{}; mlBadge(); if(document.querySelector('#v-melhorias.on')) renderMelh(); });
+  ['#ml-fst','#ml-fcwa'].forEach(s=>$(s).onchange=renderMelh);
+  $('#ml-exp').onclick=()=>{ const L=mlList(); if(!L.length) return toast('Nada para exportar com esse filtro.');
+    xlsSave([['ID','Data','CWA','Quem','Origem','Item','TAG','Assunto','Onde','Dificuldade','Solução sugerida','Tem foto','Status','Resposta']].concat(L.map(m=>[m.id,mlDate(m.quando),m.cwa||'',m.nome||m.por||'',m.origem||'',m.item??'',m.tag||'',m.tela||'',m.local||'',m.dif||'',m.sol||'',m.foto?'sim':'não',MLST[m.status||'nova'],m.resp||''])),`Pontos_de_melhoria_${new Date().toISOString().slice(0,10)}.xlsx`,'Melhorias'); };
+  $('#ml-new').onclick=()=>{ const d=prompt('Qual a dificuldade?'); if(!d||d.trim().length<5) return; const so=prompt('Qual a solução que você sugere? (opcional)')||'';
+    const j=WS.cur?byItem.get(WS.cur):null;
+    CLOUD.addMelhoria({ item:j?j.item:null, tag:j?j.tagj:'', tela:j?'Junta / TAG':'Outro', local:j?`CWA ${CWA.id} · item ${j.item} · El. ${j.elev} · Fila ${j.fila} · Eixo ${j.eixo}`:`CWA ${CWA.id}`, dif:d.trim(), sol:so.trim(), origem:'escritório' }).then(()=>toast('Ponto de melhoria registrado.')).catch(e=>toast('Erro: '+(e.code||e.message))); };
+}
 function xlsSave(aoa,name,sheet){ const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map((h,i)=>({wch:Math.min(60,Math.max(10,...aoa.slice(0,200).map(r=>String(r[i]??'').length)))})); XLSX.utils.book_append_sheet(wb,ws,sheet); XLSX.writeFile(wb,name); }
 function exportDesv(){
   const aoa=[['Desvio','Desenho','Elevação','Fila','Eixo','Item','Junção (TAG / TAG)','Qtd. parafusos','Situação','Data da baixa','Inspetor','Nº relatório','Peças do projeto antigo que saem','Peças do projeto novo que entram']];
@@ -4050,12 +4149,14 @@ function m3PickInst(a){
   wsFilter();
   // junta mais próxima da peça clicada (não a primeira da lista)
   const dist=j=>{ const c=M3.rowCent.get(j.item); return c? pbox.distanceToPoint(new M3.T.Vector3(c[0],c[1],c[2])) : 1e9; };
+  WS.pickWord=nm;
   const ord=[...WS.list].sort((x,y)=>dist(x)-dist(y)); const first=ord.find(j=>!S.insp[j.item]&&dist(j)<0.6)||ord[0];
   if(first){ WS.cur=first.item; wsRenderList(); wsConnCard(); wsBaixaCard(); }
   else { WS.cur=null; wsRenderList(); wsConnCard(); wsBaixaCard(); }
   // parafusos das juntas que encostam nesta peça
   const bs=[]; its.forEach(it=>{ const j=byItem.get(it); (j&&j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(c) c[0].forEach(bi=>{ const v=new M3.T.Vector3(M3.bolts[bi*3],M3.bolts[bi*3+1],M3.bolts[bi*3+2]); if(pbox.distanceToPoint(v)<0.35) bs.push(bi); }); }); });
   M3.picked=new Set(tw); m3Highlight(first?[a,...(rowInst.get(first.item)||[])]:[a],bs);
+  if(first) m3MarkMain(first);
   // moldura de linhas em volta da peça clicada
   const bx=pbox.clone().expandByScalar(0.05); M3.boxHelper.box.copy(bx); M3.boxHelper.visible=true; M3.boxHelper2.box.copy(bx.clone().expandByScalar(0.05)); M3.boxHelper2.visible=true; M3.selBox=bx.clone().expandByScalar(0.8);
   toast(own? `Peça ${nm} selecionada · ${its.length} junta(s)` : its.length? `Peça ${nm} selecionada · sem junta própria: mostrando as ${its.length} junta(s) da marca ${nm}` : `Peça ${nm} selecionada · nenhuma junta cadastrada`);
@@ -4277,13 +4378,14 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
     onTm:l=>{ if(Array.isArray(l)&&l.length){ S.tm=l; lastTm=JSON.stringify(l); const add=tmMergeBase(S.tm); saveLocal(); updBadge(); if(add){ lastTm=null; pushDiff(); } } },
     onStatus:e=>{ if(e) toast(e); cloudLabel(); }
   });
+  try{ mlInit(); }catch(e){ console.error(e); }
 })();
 
 })();
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.01-0911'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.01-1602'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();

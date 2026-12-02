@@ -38,6 +38,7 @@
       unsubs.push(FB.onSnapshot(FB.collection(db,'naoexec'+SUF), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); H.onNE && H.onNE(m); }, ()=>{}));
       unsubs.push(FB.onSnapshot(FB.collection(db,'correcoes'+SUF), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); H.onCorr && H.onCorr(m); }, ()=>{}));
       try{ const a=await FB.getDoc(FB.doc(db,'admins',u.uid)); C.isAdmin=a.exists(); }catch(e){ C.isAdmin=false; }
+      if(MW){ const u2=C.watchMelhorias(MW); if(u2) unsubs.push(u2); }
       unsubs.push(FB.onSnapshot(FB.doc(db,'config','torquimetros'), s=>{ if(s.exists() && H.onTm) H.onTm(s.data().lista||[]); }, ()=>{}));
     });
   }
@@ -49,7 +50,7 @@
     else {
       const u = JSON.parse(localStorage.getItem(UK)||'null'); C.user=u; C.ready=true;
       setTimeout(()=>{ H.onUser && H.onUser(u); if(u) demoEmit(); },0);
-      window.addEventListener('storage', e=>{ if(e.key===DK && C.user) demoEmit(); });
+      window.addEventListener('storage', e=>{ if(e.key===DK && C.user){ demoEmit(); MW&&MW(dLoad().melh||{}); } });
     }
   };
   C.login = async function(email, pass){
@@ -124,6 +125,28 @@
   C.resetRel = async function(n){
     if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'config','relatorios'+SUF),{ultimo:n||0, upd:FB.serverTimestamp(), por:C.user?C.user.email:'', reiniciado:true});
     const o=dLoad(); o.relSeq=n||0; dSave(o);
+  };
+  // ---------------- PONTOS DE MELHORIA (inspetores relatam dificuldade + solução; todas as CWAs numa coleção só) ----------------
+  let MW=null;
+  C.watchMelhorias = function(cb){ MW=cb;
+    if(C.mode==='firebase'){ if(!db) return; return FB.onSnapshot(FB.collection(db,'melhorias'), snap=>{ const m={}; snap.forEach(d=>m[d.id]=d.data()); MW&&MW(m); }, ()=>{}); }
+    setTimeout(()=>{ MW&&MW(dLoad().melh||{}); },0);
+  };
+  C.addMelhoria = function(o){
+    const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    const data=Object.assign({ id, cwa:CWAID, status:'nova', resp:'' }, o, { por:C.user?C.user.email:'', nome:C.user?C.user.nome:'', quando:stamp() });
+    Object.keys(data).forEach(k=>{ if(data[k]===undefined) delete data[k]; });
+    if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'melhorias',id), data);
+    const x=dLoad(); x.melh=x.melh||{}; x.melh[id]=Object.assign(data,{quando:new Date().toISOString()}); dSave(x); setTimeout(()=>MW&&MW(dLoad().melh||{}),0); return Promise.resolve();
+  };
+  C.updMelhoria = function(id, patch){
+    const data=Object.assign({}, patch, { respPor:C.user?C.user.nome||C.user.email:'', respQuando:stamp() });
+    if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'melhorias',id), data, {merge:true});
+    const x=dLoad(); x.melh=x.melh||{}; x.melh[id]=Object.assign(x.melh[id]||{}, data, {respQuando:new Date().toISOString()}); dSave(x); setTimeout(()=>MW&&MW(dLoad().melh||{}),0); return Promise.resolve();
+  };
+  C.delMelhoria = function(id){
+    if(C.mode==='firebase') return FB.deleteDoc(FB.doc(db,'melhorias',id));
+    const x=dLoad(); if(x.melh) delete x.melh[id]; dSave(x); setTimeout(()=>MW&&MW(dLoad().melh||{}),0); return Promise.resolve();
   };
   C.setTm = function(lista){
     if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'config','torquimetros'), { lista, upd:stamp(), por:C.user?C.user.email:'' });

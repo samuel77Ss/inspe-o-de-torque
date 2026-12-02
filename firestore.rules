@@ -24,6 +24,15 @@ service cloud.firestore {
       allow delete: if col.matches('(baixas|correcoes|naoexec)_cwa[0-9]+')
         && (admin() || (!col.matches('correcoes_.*') && logado() && resource.data.por == request.auth.token.email));
     }
+    // Pontos de melhoria (dificuldade + solução sugerida pelos inspetores)
+    match /melhorias/{id} {
+      allow read: if logado();
+      allow create: if logado() && request.resource.data.por == request.auth.token.email
+        && request.resource.data.dif is string && request.resource.data.dif.size() > 0;
+      allow update: if admin() || (logado() && resource.data.por == request.auth.token.email
+        && request.resource.data.status == resource.data.status && request.resource.data.resp == resource.data.resp);
+      allow delete: if admin();
+    }
     match /historico/{id} {
       allow read: if logado();
       allow create: if logado() && request.resource.data.por == request.auth.token.email;

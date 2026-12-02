@@ -170,6 +170,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc)!important;box-sh
 .menu{background:#17191D}
 .login h1{background:var(--steel);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.3px}
 .cwasel{font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:1px 2px;max-width:170px}.cwasel option{color:#111;background:#fff}
+.mlb{margin-top:6px}.mlit{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.02)}.mlit p{margin:6px 0 0;font-size:14px}.mlh{display:flex;gap:8px;align-items:center}.mlh small{color:var(--muted)}.mlst{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(201,164,110,.18);color:#E2C38F}.mlst.analise{background:rgba(95,182,255,.16);color:#8FCBFF}.mlst.feita{background:rgba(34,197,94,.16);color:#6EE7A0}.mlst.recusada{background:rgba(255,99,99,.14);color:#FF9C9C}.mlresp{margin-top:8px;font-size:13.5px;border-left:3px solid #C9A46E;padding-left:8px}
+.projsw{display:flex;gap:4px;padding:4px;margin:0 0 10px;border-radius:12px;background:rgba(10,12,15,.6);border:1px solid rgba(201,164,110,.28)}.projsw button{flex:1;display:flex;flex-direction:column;align-items:center;padding:7px 8px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:700 13.5px/1.15 inherit}.projsw button small{font-size:10.5px;font-weight:500;opacity:.75}.projsw button.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}.projsw button[data-p=novo].on{background:linear-gradient(180deg,#8B7BFF,#5B4BD6);color:#fff}
 </style>
 </head>
 <body>
@@ -721,14 +723,16 @@ function opts(vals,label,sel){ return `<option value="">${label}</option>`+vals.
 const uniq=a=>[...new Set(a)].filter(x=>x!=='' && x!=null);
 const natural=(a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true});
 function renderMain(){
+  projBoot();
   window.PFX&&window.PFX.dim(true);
   CLOUD.listUsers&&CLOUD.listUsers().then(l=>{ if(l&&l.length){ P.users=l; saveP(); } }).catch(()=>{});
   $('#app').innerHTML=`${CLOUD.mode==='demo'?'<div class="demo">Modo demonstração – baixas salvas só neste aparelho</div>':''}
   <div class="top">${EMB.replace('class="lg-emb"','class="lg-emb sm"')}<div class="ttl"><b>Torque</b><span>${cwaSel()}</span></div>
     <span class="inst-slot top">${instHTML()}</span><button class="sync" id="sync"><i class="dot" id="sdot"></i><span id="stxt">…</span></button></div>
-  <div class="menu" id="menu"><div class="who" id="who"></div>${isStandalone()?'':'<button onclick="doInstall()">Instalar app no celular</button>'}<button id="m-hoje">Minhas baixas de hoje</button><button id="m-sair">Sair</button></div>
+  <div class="menu" id="menu"><div class="who" id="who"></div>${isStandalone()?'':'<button onclick="doInstall()">Instalar app no celular</button>'}<button id="m-hoje">Minhas baixas de hoje</button><button id="m-mel">💡 Ponto de melhoria</button><button id="m-mmel">Minhas melhorias</button><button id="m-sair">Sair</button></div>
   <div class="wrap">
     <div class="prog"><div class="bar"><i id="pbar"></i></div><div class="n" id="pn"></div></div>
+    ${PROJ?`<div class="projsw"><button data-p="antigo" class="${PROJ==='antigo'?'on':''}">Projeto antigo<small>sem reforço</small></button><button data-p="novo" class="${PROJ==='novo'?'on':''}">Projeto novo<small>com reforço</small></button></div>`:''}
     <div class="search">${IC.search}<input type="search" id="q" placeholder="Buscar TAG ou nº do item (ex.: 1157G)" value="${esc(F.q)}" autocomplete="off"></div>
     <div class="filters">
       <select id="fdes"></select><select id="felev"></select><select id="ffila"></select><select id="feixo"></select>
@@ -741,8 +745,9 @@ function renderMain(){
   </div>`;
   fillFilters();
   $('#q').oninput=e=>{F.q=e.target.value; page=1; renderList();};
+  document.querySelectorAll('.projsw button').forEach(b=>b.onclick=()=>{ PROJ=b.dataset.p; try{ localStorage.setItem('proj_cwa'+CWA.id,PROJ); }catch(e){} document.querySelectorAll('.projsw button').forEach(x=>x.classList.toggle('on',x.dataset.p===PROJ)); F.des=F.elev=F.fila=F.eixo=''; page=1; SEL.clear(); fillFilters(); renderList(); toast(PROJ==='novo'?'Projeto novo: só as juntas de reforço.':'Projeto antigo: só as juntas do projeto antigo.'); });
   ['des','elev','fila','eixo'].forEach(k=>$('#f'+k).onchange=e=>{ F[k]=e.target.value; if(k==='des'){F.elev=F.fila=F.eixo=''; P.fdes=F.des; saveP();} page=1; fillFilters(); renderList(); });
-  document.querySelectorAll('.chip[data-st]').forEach(c=>c.onclick=()=>{ F.st=c.dataset.st; P.fst=F.st; saveP(); page=1; renderList(); });
+  document.querySelectorAll('.chip[data-st]').forEach(c=>c.onclick=()=>{ if(PROJ&&((c.dataset.st==='ref'&&PROJ!=='novo')||(c.dataset.st==='sub'&&PROJ!=='antigo'))){ PROJ=c.dataset.st==='ref'?'novo':'antigo'; try{ localStorage.setItem('proj_cwa'+CWA.id,PROJ); }catch(e){} document.querySelectorAll('.projsw button').forEach(x=>x.classList.toggle('on',x.dataset.p===PROJ)); F.des=F.elev=F.fila=F.eixo=''; fillFilters(); } F.st=c.dataset.st; P.fst=F.st; saveP(); page=1; renderList(); });
   $('#bsel').onclick=()=>{ selMode=!selMode; SEL.clear(); LF=null; renderList(); };
   $('#fclr').onclick=()=>{ F.des=F.elev=F.fila=F.eixo=F.q=''; F.st='pend'; P.fdes=''; P.fst='pend'; saveP(); $('#q').value=''; page=1; fillFilters(); renderList(); toast('Filtros limpos.'); };
   $('#sync').onclick=e=>{ e.stopPropagation(); $('#menu').classList.toggle('on'); };
@@ -750,19 +755,24 @@ function renderMain(){
   $('#who').innerHTML=`<b style="color:var(--ink)">${esc(CLOUD.user.nome)}</b><br>${esc(CLOUD.user.email)}`;
   $('#m-sair').onclick=()=>CLOUD.logout();
   $('#m-hoje').onclick=()=>openHoje();
+  $('#m-mel').onclick=()=>{ $('#menu').classList.remove('on'); openMelh(null); }; $('#m-mmel').onclick=()=>{ $('#menu').classList.remove('on'); openMinhasMelh(); };
+  if(CLOUD.watchMelhorias && !window._melW){ window._melW=1; CLOUD.watchMelhorias(m=>{ MEL=m||{}; if($('#sheet').dataset.mode==='mmel') openMinhasMelh(true); }); }
   renderList(); updStatus();
 }
-function fillFilters(){
-  const b=J.filter(j=>!F.des||j.des===F.des);
-  $('#fdes').innerHTML=opts(uniq(J.map(j=>j.des)).sort(natural).map(x=>x),'Todos os desenhos',F.des);
+function fillFilters(){ const JP=J.filter(projOK);
+  const b=JP.filter(j=>!F.des||j.des===F.des);
+  $('#fdes').innerHTML=opts(uniq(JP.map(j=>j.des)).sort(natural).map(x=>x),'Todos os desenhos',F.des);
   [...$('#fdes').options].forEach(o=>{ if(o.value) o.textContent=o.value.startsWith('IFC')?'Reforços (projeto novo)':'Desenho '+o.value.slice(-4); });
   $('#felev').innerHTML=opts(uniq(b.map(j=>j.elev)).sort(natural),'Elevação',F.elev);
   $('#ffila').innerHTML=opts(uniq(b.filter(j=>!F.elev||j.elev===F.elev).map(j=>j.fila)).sort(natural),'Fila',F.fila);
   $('#feixo').innerHTML=opts(uniq(b.filter(j=>(!F.elev||j.elev===F.elev)&&(!F.fila||j.fila===F.fila)).map(j=>j.eixo)).sort(natural),'Eixo',F.eixo);
 }
+let PROJ=null;
+function projBoot(){ if(PROJ!==null||!J.length) return; if(J.some(j=>isRef(j))&&J.some(j=>!isRef(j))){ let p='antigo'; try{ p=localStorage.getItem('proj_cwa'+CWA.id)||'antigo'; }catch(e){} PROJ=p==='novo'?'novo':'antigo'; } else PROJ=false; }
+function projOK(j){ if(PROJ===null) projBoot(); if(!PROJ) return true; return PROJ==='novo'? isRef(j) : !isRef(j); }
 function filtered(){
   const q=F.q.trim().toUpperCase().split(/\s+/).filter(Boolean);
-  return J.filter(j=>(!F.des||j.des===F.des)&&(!F.elev||j.elev===F.elev)&&(!F.fila||j.fila===F.fila)&&(!F.eixo||j.eixo===F.eixo)
+  return J.filter(j=>projOK(j)&&(!F.des||j.des===F.des)&&(!F.elev||j.elev===F.elev)&&(!F.fila||j.fila===F.fila)&&(!F.eixo||j.eixo===F.eixo)
     &&(!F.st||(F.st==='cf'?isPend(j):F.st==='ne'?!!NE[j.item]:F.st==='ok'?!!INSP[j.item]:F.st==='ref'?isRef(j):F.st==='sub'?isSub(j):(!INSP[j.item]&&!NE[j.item]&&!isSub(j))))&&q.every(t=>/^1[12]\d\d[A-Z]$/.test(t)? markOK(j,t,q) : (/^\d+$/.test(t)&&j.item==+t)||j.q.includes(t)));
 }
 function renderList(){
@@ -781,8 +791,8 @@ function renderList(){
   { const n=['des','elev','fila','eixo','q'].filter(k=>F[k]).length+(F.st!=='pend'?1:0), b=$('#fclr'); if(b){ b.classList.toggle('hide',!n); $('#fclrn').textContent=n?'('+n+')':''; } }
   renderSelBar(); const cc=$('#chipcf'); if(cc) cc.textContent='⚠ Conferir · '+fmt(J.filter(isPend).length); const cr=$('#chipref'); if(cr) cr.textContent='Reforços · '+fmt(J.filter(isRef).length); const cs=$('#chipsub'); if(cs) cs.textContent='Substituídas · '+fmt(J.filter(isSub).length); const cn=$('#chipne'); if(cn){ const nn=Object.keys(NE).length; cn.textContent='Não executadas'+(nn?' · '+nn:''); }
   const m=$('#more'); if(m) m.onclick=()=>{page++; renderList();};
-  const tot=J.filter(j=>!isSub(j)).length, ok=J.filter(j=>INSP[j.item]&&!isSub(j)).length;
-  $('#pbar').style.width=(ok/tot*100).toFixed(1)+'%'; $('#pn').innerHTML=`<b>${fmt(ok)}</b> / ${fmt(tot)} juntas`;
+  const tot=J.filter(j=>!isSub(j)&&projOK(j)).length, ok=J.filter(j=>INSP[j.item]&&!isSub(j)&&projOK(j)).length;
+  $('#pbar').style.width=(tot?ok/tot*100:0).toFixed(1)+'%'; $('#pn').innerHTML=`<b>${fmt(ok)}</b> / ${fmt(tot)} juntas${PROJ?(PROJ==='novo'?' · projeto novo':' · projeto antigo'):''}`;
 }
 function updStatus(){
   const d=$('#sdot'), t=$('#stxt'); if(!d) return;
@@ -836,8 +846,9 @@ function renderJ(){ $('#sheet').dataset.mode='j';
     <div id="bmsg"></div>
     <label class="f"><span>Observação (opcional)</span><textarea id="bo" rows="2"></textarea></label>
     <button class="btn ok" id="bgo">Registrar baixa</button>
-    <button class="neb" id="neb">${NEI} Justificar não execução</button>`;
-  $('#sx').onclick=closeSheet; cfBind(j); $('#neb').onclick=()=>renderNE(j);
+    <button class="neb" id="neb">${NEI} Justificar não execução</button>
+    <button class="neb mlb" id="mlb">💡 Ponto de melhoria nesta junta</button>`;
+  $('#sx').onclick=closeSheet; cfBind(j); $('#neb').onclick=()=>renderNE(j); $('#mlb').onclick=()=>openMelh(j);
   let res='Aprovado'; const setRes=r=>{ res=r; $('#rok').className=r==='Aprovado'?'on okk':''; $('#rnok').className=r!=='Aprovado'?'on nok':''; };
   $('#rok').onclick=()=>setRes('Aprovado'); $('#rnok').onclick=()=>setRes('Reprovado');
   // linhas de torque: cada uma = torquímetro + bitola + parafusos + torque aplicado (automático pela bitola)
@@ -970,6 +981,41 @@ function renderNE(j){
     NE[j.item]={motivo:m,nome:CLOUD.user.nome,quando:new Date().toISOString()}; CLOUD.setNE(j.item,m,'campo').catch(e=>toast('Erro ao salvar: '+(e.code||e.message)));
     toast('Junta marcada como não executada – justificada.'); renderJ(); renderList(); };
 }
+
+// ---------- PONTOS DE MELHORIA ----------
+let MEL={};
+const MEL_TELA=['Junta / TAG','3D','Lista e filtros','Baixa','Relatório','Login / sincronização','Local em campo','Outro'];
+function shrinkImg(file){ return new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,1100/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.6)); }; im.onerror=no; im.src=fr.result; }; fr.onerror=no; fr.readAsDataURL(file); }); }
+function openMelh(j){
+  $('#sheet').dataset.mode='mel';
+  const onde=j? `CWA ${CWA.id} · item ${j.item} · ${tagTxt(j)} · El. ${j.elev} · Fila ${j.fila} · Eixo ${j.eixo}` : `CWA ${CWA.id}`;
+  $('#sheet').innerHTML=`<div class="grab"></div><div class="hd"><h2>💡 Ponto de melhoria</h2><button class="x" id="sx">×</button></div>
+    <div class="note">Conte a <b>dificuldade</b> que você teve e, se tiver, a <b>solução</b> que você sugere. O escritório analisa e o sistema é atualizado.</div>
+    <label class="f"><span>Assunto</span><select id="mlt">${MEL_TELA.map(t=>`<option ${j&&t==='Junta / TAG'?'selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="f"><span>Onde</span><input type="text" id="mlo" value="${esc(onde)}"></label>
+    <label class="f"><span>Qual a dificuldade? (obrigatório)</span><textarea id="mld" rows="3" placeholder="Ex.: o TAG da viga no sistema não bate com o desenho"></textarea></label>
+    <label class="f"><span>Qual a solução que você sugere?</span><textarea id="mls" rows="3" placeholder="Ex.: trocar para 1215B, conforme o desenho 1108"></textarea></label>
+    <label class="f"><span>Foto (opcional)</span><input type="file" id="mlf" accept="image/*"></label><div id="mlp"></div>
+    <div class="btns"><button class="btn" id="mlback">${j?'Voltar':'Cancelar'}</button><button class="btn primary" id="mlgo">Enviar</button></div>`;
+  $('#sheet').classList.add('on'); $('#sbg').classList.add('on'); $('#sheet').scrollTop=0;
+  let foto=null;
+  $('#sx').onclick=closeSheet; $('#mlback').onclick=()=>{ if(j){ cur=j.item; renderJ(); } else closeSheet(); };
+  $('#mlf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ foto=await shrinkImg(f); $('#mlp').innerHTML=`<img src="${foto}" style="max-width:100%;border-radius:10px;margin:-2px 0 10px">`; }catch(x){ toast('Não consegui ler a foto.'); } };
+  $('#mlgo').onclick=async()=>{ const d=$('#mld').value.trim(); if(d.length<5){ $('#mld').focus(); return toast('Descreva a dificuldade.'); }
+    const o={ item:j?j.item:null, tag:j?tagTxt(j):'', tela:$('#mlt').value, local:$('#mlo').value.trim(), dif:d, sol:$('#mls').value.trim(), origem:'campo' }; if(foto) o.foto=foto;
+    $('#mlgo').disabled=true; try{ await CLOUD.addMelhoria(o); toast('Ponto de melhoria enviado. Obrigado!'); if(j){ cur=j.item; renderJ(); } else closeSheet(); }catch(x){ $('#mlgo').disabled=false; toast('Não consegui enviar: '+(x.code||x.message)); } };
+}
+const MEL_ST={nova:'Nova',analise:'Em análise',feita:'Feita',recusada:'Não vai ser feita'};
+function openMinhasMelh(keep){
+  $('#sheet').dataset.mode='mmel';
+  const me=CLOUD.user?CLOUD.user.email:''; const L=Object.values(MEL).filter(m=>m.por===me).sort((a,b)=>String(b.quando).localeCompare(String(a.quando)));
+  $('#sheet').innerHTML=`<div class="grab"></div><div class="hd"><h2>Minhas melhorias</h2><button class="x" id="sx">×</button></div>
+    ${L.length? L.map(m=>`<div class="mlit"><div class="mlh"><span class="mlst ${m.status||'nova'}">${MEL_ST[m.status||'nova']}</span><small>CWA ${esc(m.cwa||'')} · ${esc(m.tela||'')}</small></div>
+      <p>${esc(m.dif)}</p>${m.sol?`<p class="muted">Sugestão: ${esc(m.sol)}</p>`:''}${m.resp?`<div class="mlresp"><b>Resposta do escritório:</b> ${esc(m.resp)}</div>`:''}</div>`).join('') : '<p class="muted">Você ainda não enviou nenhum ponto de melhoria.</p>'}
+    <div class="btns"><button class="btn primary" id="mlnew">💡 Novo ponto de melhoria</button></div>`;
+  if(!keep){ $('#sheet').classList.add('on'); $('#sbg').classList.add('on'); $('#sheet').scrollTop=0; }
+  $('#sx').onclick=closeSheet; $('#mlnew').onclick=()=>openMelh(null);
+}
 function renderSelBar(){
   let b=$('#selbar'); if(!selMode){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement('div'); b.id='selbar'; document.body.appendChild(b); }
@@ -1087,7 +1133,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.01-0911'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.01-1602'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
