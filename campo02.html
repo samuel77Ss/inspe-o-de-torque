@@ -169,6 +169,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc)!important;box-sh
 .sync{background:linear-gradient(180deg,#1E2125,#15171A)}
 .menu{background:#17191D}
 .login h1{background:var(--steel);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.3px}
+.outb{display:flex;align-items:center;gap:4px;margin-left:6px;background:transparent;border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer}.outb span{font-weight:600}
+.cwabar{display:flex;align-items:center;gap:8px;margin:2px 0 10px;padding:8px 10px;border:1px solid var(--line,#2a2f3a);border-radius:10px;background:var(--card,rgba(255,255,255,.04))}.cwabar span{font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.75}
+.cwabig{flex:1;font:inherit;font-size:15px;font-weight:600;color:inherit;background:transparent;border:0;padding:4px 0;outline:none}.cwabig option{color:#111;background:#fff}
 .cwasel{font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:1px 2px;max-width:170px}.cwasel option{color:#111;background:#fff}
 .mlb{margin-top:6px}.mlit{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.02)}.mlit p{margin:6px 0 0;font-size:14px}.mlh{display:flex;gap:8px;align-items:center}.mlh small{color:var(--muted)}.mlst{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(201,164,110,.18);color:#E2C38F}.mlst.analise{background:rgba(95,182,255,.16);color:#8FCBFF}.mlst.feita{background:rgba(34,197,94,.16);color:#6EE7A0}.mlst.recusada{background:rgba(255,99,99,.14);color:#FF9C9C}.mlresp{margin-top:8px;font-size:13.5px;border-left:3px solid #C9A46E;padding-left:8px}
 .projsw{display:flex;gap:4px;padding:4px;margin:0 0 10px;border-radius:12px;background:rgba(10,12,15,.6);border:1px solid rgba(201,164,110,.28)}.projsw button{flex:1;display:flex;flex-direction:column;align-items:center;padding:7px 8px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:700 13.5px/1.15 inherit}.projsw button small{font-size:10.5px;font-weight:500;opacity:.75}.projsw button.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}.projsw button[data-p=novo].on{background:linear-gradient(180deg,#8B7BFF,#5B4BD6);color:#fff}
@@ -217,7 +220,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc)!important;box-sh
 <script>window.CWA={"id": "02", "suf": "_cwa02", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "01", "nome": "Tanque de Polpa", "office": "cwa01.html", "campo": "campo01.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "10", "nome": "Pipe Rack Trecho 5", "office": "cwa10.html", "campo": "campo10.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';
 (function(){ try{ const want=localStorage.getItem('cwa_campo'); const here=(location.pathname.split('/').pop()||'campo.html');
   if(want && want!==here && CWA.list.some(c=>c.campo===want) && !/[?&]cwa=fixo/.test(location.search)) location.replace(want); }catch(e){} })();
-function cwaSel(){ return `<select class="cwasel" onchange="cwaGo(this.value)">${CWA.list.map(c=>`<option value="${c.campo}" ${c.id===CWA.id?'selected':''}>CWA ${c.id} · ${c.nome}</option>`).join('')}</select>`; }
+function cwaSel(cls){ return `<select class="${cls||'cwasel'}" onchange="cwaGo(this.value)">${CWA.list.map(c=>`<option value="${c.campo}" ${c.id===CWA.id?'selected':''}>CWA ${c.id} · ${c.nome}</option>`).join('')}</select>`; }
 function cwaGo(v){ try{localStorage.setItem('cwa_campo',v);}catch(e){} location.href=v; }
 </script>
 <script src="firebase-config.js"></script>
@@ -728,10 +731,11 @@ function renderMain(){
   window.PFX&&window.PFX.dim(true);
   CLOUD.listUsers&&CLOUD.listUsers().then(l=>{ if(l&&l.length){ P.users=l; saveP(); } }).catch(()=>{});
   $('#app').innerHTML=`${CLOUD.mode==='demo'?'<div class="demo">Modo demonstração – baixas salvas só neste aparelho</div>':''}
-  <div class="top">${EMB.replace('class="lg-emb"','class="lg-emb sm"')}<div class="ttl"><b>Torque</b><span>${cwaSel()}</span></div>
-    <span class="inst-slot top">${instHTML()}</span><button class="sync" id="sync"><i class="dot" id="sdot"></i><span id="stxt">…</span></button></div>
+  <div class="top">${EMB.replace('class="lg-emb"','class="lg-emb sm"')}<div class="ttl"><b>Torque</b></div>
+    <span class="inst-slot top">${instHTML()}</span><button class="sync" id="sync"><i class="dot" id="sdot"></i><span id="stxt">…</span></button><button class="outb" id="outb" title="Sair da conta">⏻<span>Sair</span></button></div>
   <div class="menu" id="menu"><div class="who" id="who"></div>${isStandalone()?'':'<button onclick="doInstall()">Instalar app no celular</button>'}<button id="m-hoje">Minhas baixas de hoje</button><button id="m-mel">💡 Ponto de melhoria</button><button id="m-mmel">Minhas melhorias</button><button id="m-sair">Sair</button></div>
   <div class="wrap">
+    <label class="cwabar"><span>CWA</span>${cwaSel('cwabig')}</label>
     <div class="prog"><div class="bar"><i id="pbar"></i></div><div class="n" id="pn"></div></div>
     ${PROJ?`<div class="projsw"><button data-p="antigo" class="${PROJ==='antigo'?'on':''}">Projeto antigo<small>sem reforço</small></button><button data-p="novo" class="${PROJ==='novo'?'on':''}">Projeto novo<small>com reforço</small></button></div>`:''}
     <div class="search">${IC.search}<input type="search" id="q" placeholder="Buscar TAG ou nº do item (ex.: 1157G)" value="${esc(F.q)}" autocomplete="off"></div>
@@ -754,7 +758,8 @@ function renderMain(){
   $('#sync').onclick=e=>{ e.stopPropagation(); $('#menu').classList.toggle('on'); };
   document.addEventListener('click',()=>$('#menu')&&$('#menu').classList.remove('on'));
   $('#who').innerHTML=`<b style="color:var(--ink)">${esc(CLOUD.user.nome)}</b><br>${esc(CLOUD.user.email)}`;
-  $('#m-sair').onclick=()=>CLOUD.logout();
+  const sair=()=>{ if(confirm('Sair da conta '+(CLOUD.user&&CLOUD.user.email||'')+'?')) CLOUD.logout(); };
+  $('#m-sair').onclick=sair; $('#outb').onclick=e=>{ e.stopPropagation(); sair(); };
   $('#m-hoje').onclick=()=>openHoje();
   $('#m-mel').onclick=()=>{ $('#menu').classList.remove('on'); openMelh(null); }; $('#m-mmel').onclick=()=>{ $('#menu').classList.remove('on'); openMinhasMelh(); };
   if(CLOUD.watchMelhorias && !window._melW){ window._melW=1; CLOUD.watchMelhorias((m,err)=>{ if(m) MEL=m; window._melErr=err||null; if($('#sheet').dataset.mode==='mmel') openMinhasMelh(true); }); }
@@ -1140,7 +1145,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.02-1437'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.02-1540'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
