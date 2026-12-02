@@ -14,6 +14,21 @@ service cloud.firestore {
         && request.resource.data.por == request.auth.token.email;
       allow delete: if admin() || (logado() && resource.data.por == request.auth.token.email);
     }
+    match /correcoes/{item} {
+      allow read: if logado();
+      allow create, update: if logado()
+        && request.resource.data.item is int
+        && request.resource.data.por == request.auth.token.email;
+      allow delete: if admin();            // desfazer correção: só administrador
+    }
+    match /naoexec/{item} {
+      allow read: if logado();
+      allow create, update: if logado()
+        && request.resource.data.item is int
+        && request.resource.data.por == request.auth.token.email
+        && request.resource.data.motivo is string && request.resource.data.motivo.size() > 0;
+      allow delete: if admin() || (logado() && resource.data.por == request.auth.token.email);
+    }
     // Outras CWAs: mesmas regras, em coleções com sufixo (ex.: baixas_cwa02, correcoes_cwa02, naoexec_cwa02)
     match /{col}/{item} {
       allow read: if logado() && col.matches('(baixas|correcoes|naoexec)_cwa[0-9]+');

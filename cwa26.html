@@ -893,7 +893,7 @@ window.PFX&&window.PFX.dim(true);</script>
 </div>
 <div class="toast" id="toast"></div>
 
-<script>window.CWA={"id": "26", "suf": "_cwa26", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
+<script>window.CWA={"id": "26", "suf": "_cwa26", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "01", "nome": "Tanque de Polpa", "office": "cwa01.html", "campo": "campo01.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "10", "nome": "Pipe Rack Trecho 5", "office": "cwa10.html", "campo": "campo10.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
 <script src="firebase-config.js"></script>
 <script src="fb.js"></script>
 <script src="sync.js"></script>
@@ -4418,7 +4418,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.02-0758'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.02-1437'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
