@@ -3197,13 +3197,20 @@ function mvOpen(){ const L=mvPend(); const jx=it=>byItem.get(+it);
   $('#movb-list').innerHTML=L.length? `<table><thead><tr><th class="nosort">Baixa hoje no item</th><th class="nosort">Local</th><th class="nosort">Baixa (data · relatório)</th><th class="nosort">Mover para (desenho antigo)</th><th class="nosort"></th></tr></thead><tbody>${L.map(p=>{ const j=jx(p.src), v=S.insp[p.src];
     return `<tr><td><b>${p.src}</b> · ${esc(j?j.peca:'')}<br><span class="muted">${esc(j?j.lig:'')}</span><br><span class="muted">Desenho agora: ${esc(p.src_des)} · ${esc(p.src_vista)} (antes: ${esc(p.prev_des)} · ${esc(p.prev_vista)})</span></td>
     <td>${esc(p.fila)} / ${esc(p.eixo)}<br>El. ${esc(p.elev)}<br>${p.qtd} paraf.</td><td>${esc(dBR(v.d||''))}<br>${esc(v.r?relNumTxt(v.r):'sem nº')}<br>${esc(v.i||'')}</td>
-    <td><select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.cand.map(c=>`<option value="${c.item}" ${S.insp[c.item]?'disabled':''}>${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${S.insp[c.item]?' (já tem baixa)':''}</option>`).join('')}</select></td>
+    <td><select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.cand.map(c=>`<option value="${c.item}">${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${S.insp[c.item]?' – JÁ TEM BAIXA (só tira daqui)':''}</option>`).join('')}<option value="rm">— Só tirar a baixa deste item (fica pendente) —</option></select></td>
     <td style="white-space:nowrap"><button class="btn primary" data-mv="${p.src}">Mover</button> <button class="btn" data-keep="${p.src}">Manter</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Nenhuma baixa para revisar.</div>';
   $('#movb-list').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{ mvSetDone(b.dataset.keep,'manter'); toast('Mantida no item '+b.dataset.keep+'.'); mvUpd(); mvOpen(); });
   $('#movb-list').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{ const src=b.dataset.mv, dst=$(`.mvsel[data-src="${src}"]`).value;
-    if(!dst) return toast('Escolha o item de destino.'); if(S.insp[dst]) return toast('O item '+dst+' já tem baixa.');
-    const v=Object.assign({},S.insp[src]); v.o=((v.o?v.o+' · ':'')+'Baixa movida do item '+src+' (desenho trocado)').slice(0,400);
-    S.insp[dst]=v; delete S.insp[src]; mvSetDone(src,'movida→'+dst); save(); toast('Baixa movida do item '+src+' para o '+dst+'. O item '+src+' voltou a ficar pendente.'); mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); });
+    if(!dst) return toast('Escolha o item de destino.');
+    const doIt=()=>{
+      if(dst==='rm'||S.insp[dst]){ delete S.insp[src]; mvSetDone(src,'removida'+(dst!=='rm'?' (destino '+dst+' já tinha baixa)':'')); save();
+        toast('Baixa retirada do item '+src+' – ele voltou a ficar pendente.'+(dst!=='rm'?' O item '+dst+' já tinha baixa e ficou como estava.':'')); }
+      else { const v=Object.assign({},S.insp[src]); v.o=((v.o?v.o+' · ':'')+'Baixa movida do item '+src+' (desenho trocado)').slice(0,400);
+        S.insp[dst]=v; delete S.insp[src]; mvSetDone(src,'movida→'+dst); save(); toast('Baixa movida do item '+src+' para o '+dst+'. O item '+src+' voltou a ficar pendente.'); }
+      mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); };
+    if(dst==='rm') return confirmBox('Tirar baixa','Tirar a baixa do item <b>'+src+'</b>? Ele volta a ficar pendente e a baixa não vai para nenhum outro item.',doIt);
+    if(S.insp[dst]) return confirmBox('Destino já tem baixa','O item <b>'+dst+'</b> já tem baixa. A baixa do item <b>'+src+'</b> será só retirada (ele volta a ficar pendente) e o item '+dst+' fica como está. Continuar?',doIt);
+    doIt(); return; mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); });
   openM('#m-movb'); }
 function updBadge(){ try{ mvUpd(); }catch(e){ console.warn('mvUpd',e); }  const a=tmAlerts(); const v=a.filter(x=>x[1].k==='venc').length; $('#tm-badge').innerHTML = a.length? `<span class="pill ${v?'bad':'pend'}" style="margin-left:auto;font-size:11px">${a.length}</span>`:''; }
 function alertHtml(){ const a=tmAlerts(); if(!a.length) return ''; return `<div class="note warn"><b>Torquímetros com atenção:</b> ${a.map(([t,s])=>`${esc(t.n)} – ${s.txt.toLowerCase()} (validade ${dBR(t.val)})`).join(' · ')}</div>`; }
@@ -4451,7 +4458,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.03-0741'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.03-0755'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
