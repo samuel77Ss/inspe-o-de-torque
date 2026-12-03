@@ -581,6 +581,7 @@ window.PFX&&window.PFX.dim(true);</script>
     <button class="nav" data-v="torq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Torquímetros <span id="tm-badge" style="margin-left:auto"></span></button>
     <button class="nav" data-v="dados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Importar / Exportar</button>
     <button class="nav" data-v="relatorio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Relatórios</button>
+    <button class="nav" id="nav-movb" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Baixas a revisar <span id="movb-badge" style="margin-left:auto"></span></button>
     <button class="nav" data-v="melhorias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Melhorias<span class="mlbadge" id="ml-badge"></span></button>
     <div class="side-foot"><b class="ver">Versão 0.5 · Industrial</b><br>Pipe Rack Trecho 6 · CWA 02 · Lote AM1<br>Desenhos SD-00001 a 00073<br>Modelo 3D: SD-00078 rev.0</div>
   </aside>
@@ -885,6 +886,11 @@ window.PFX&&window.PFX.dim(true);</script>
     <label class="f">Observações<textarea id="mr-obs" rows="4"></textarea></label>
   </div>
   <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn" id="mr-pdf">Gerar PDF</button><button class="btn primary" id="mr-go">Gerar Excel</button></div>
+</div>
+<div class="modal" id="m-movb" style="width:min(980px,96vw)">
+  <div class="hd"><h3>Baixas que podem estar no item errado</h3><button class="x" data-close>×</button></div>
+  <div class="bd"><div class="note warn" style="margin-bottom:10px">Estas baixas foram dadas em ligações que estavam com o <b>desenho ou a vista errados</b> no sistema (corrigido em 02/12/2026). A mesma peça existe no desenho antigo, então o aperto pode ter sido feito lá. Para cada uma, escolha: <b>Mover</b> a baixa para o item do desenho antigo, ou <b>Manter</b> se o aperto foi mesmo no local indicado. Nada é alterado sem você clicar.</div><div id="movb-list"></div></div>
+  <div class="ft"><button class="btn" data-close>Fechar</button></div>
 </div>
 <div class="modal" id="m-conf">
   <div class="hd"><h3 id="mc-title">Confirmar</h3><button class="x" data-close>×</button></div>
@@ -2872,7 +2878,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'
 // ---------- navegação ----------
 const TITLES={inicio:'Início',painel:'Painel',juntas:'Lista de ligações',dados:'Importar / Exportar',torq:'Torquímetros e torque',relatorio:'Relatórios',melhorias:'Pontos de melhoria'};
 function go(v){ const mm=document.querySelector('main'); if(mm&&document.querySelector('.view.on')&&document.querySelector('.view.on').id!=='v-'+v) mm.scrollTop=0; document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); $('#title').textContent=TITLES[v]; if(v==='inicio')wsShow(); if(v==='painel')renderPainel(); if(v==='juntas')renderTable(); if(v==='relatorio')renderRel(); if(v==='torq')renderTorq(); if(v==='melhorias')renderMelh(); }
-document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll('.nav[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 // ---------- painel ----------
 function group(key){ const m=new Map(); J.forEach(j=>{ const k=j[key]; if(!m.has(k)) m.set(k,{k,t:0,ok:0,pt:0,pok:0}); const g=m.get(k); g.t++; if(j.qtd) g.pt+=j.qtd; if(S.insp[j.item]){g.ok++; if(j.qtd) g.pok+=j.qtd;} }); return [...m.values()]; }
@@ -3178,7 +3184,26 @@ $('#reset').onclick=()=>confirmBox('Apagar lançamentos',`Apagar as <b>${fmt(Obj
 
 // ---------- torquímetros ----------
 function tmAlerts(){ const a=S.tm.map(t=>[t,tmSit(t)]).filter(([t,s])=>s.k!=='ok'); return a; }
-function updBadge(){ const a=tmAlerts(); const v=a.filter(x=>x[1].k==='venc').length; $('#tm-badge').innerHTML = a.length? `<span class="pill ${v?'bad':'pend'}" style="margin-left:auto;font-size:11px">${a.length}</span>`:''; }
+
+/*__MOVEB__*/
+const MOVEB=(window.__MOVEB||[]);
+function mvDone(){ try{ return JSON.parse(localStorage.getItem('movb_ok_'+CWA.id)||'{}'); }catch(e){ return {}; } }
+function mvSetDone(src,val){ const d=mvDone(); d[src]=val; try{ localStorage.setItem('movb_ok_'+CWA.id,JSON.stringify(d)); }catch(e){} }
+function mvPend(){ const d=mvDone(); return MOVEB.filter(p=>S.insp[p.src]&&p.cand.length&&!d[p.src]); }
+function mvUpd(){ const b=$('#nav-movb'); if(!b) return; b.onclick=mvOpen; const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin; const n=adm?mvPend().length:0; b.style.display=n?'':'none'; $('#movb-badge').innerHTML=n?`<span class="pill bad" style="font-size:11px">${n}</span>`:''; }
+function mvOpen(){ const L=mvPend(); const jx=it=>byItem.get(+it);
+  $('#movb-list').innerHTML=L.length? `<table><thead><tr><th class="nosort">Baixa hoje no item</th><th class="nosort">Local</th><th class="nosort">Baixa (data · relatório)</th><th class="nosort">Mover para (desenho antigo)</th><th class="nosort"></th></tr></thead><tbody>${L.map(p=>{ const j=jx(p.src), v=S.insp[p.src];
+    return `<tr><td><b>${p.src}</b> · ${esc(j?j.peca:'')}<br><span class="muted">${esc(j?j.lig:'')}</span><br><span class="muted">Desenho agora: ${esc(p.src_des)} · ${esc(p.src_vista)} (antes: ${esc(p.prev_des)} · ${esc(p.prev_vista)})</span></td>
+    <td>${esc(p.fila)} / ${esc(p.eixo)}<br>El. ${esc(p.elev)}<br>${p.qtd} paraf.</td><td>${esc(dBR(v.d||''))}<br>${esc(v.r?relNumTxt(v.r):'sem nº')}<br>${esc(v.i||'')}</td>
+    <td><select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.cand.map(c=>`<option value="${c.item}" ${S.insp[c.item]?'disabled':''}>${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${S.insp[c.item]?' (já tem baixa)':''}</option>`).join('')}</select></td>
+    <td style="white-space:nowrap"><button class="btn primary" data-mv="${p.src}">Mover</button> <button class="btn" data-keep="${p.src}">Manter</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Nenhuma baixa para revisar.</div>';
+  $('#movb-list').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{ mvSetDone(b.dataset.keep,'manter'); toast('Mantida no item '+b.dataset.keep+'.'); mvUpd(); mvOpen(); });
+  $('#movb-list').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{ const src=b.dataset.mv, dst=$(`.mvsel[data-src="${src}"]`).value;
+    if(!dst) return toast('Escolha o item de destino.'); if(S.insp[dst]) return toast('O item '+dst+' já tem baixa.');
+    const v=Object.assign({},S.insp[src]); v.o=((v.o?v.o+' · ':'')+'Baixa movida do item '+src+' (desenho trocado)').slice(0,400);
+    S.insp[dst]=v; delete S.insp[src]; mvSetDone(src,'movida→'+dst); save(); toast('Baixa movida do item '+src+' para o '+dst+'. O item '+src+' voltou a ficar pendente.'); mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); });
+  openM('#m-movb'); }
+function updBadge(){ try{ mvUpd(); }catch(e){ console.warn('mvUpd',e); }  const a=tmAlerts(); const v=a.filter(x=>x[1].k==='venc').length; $('#tm-badge').innerHTML = a.length? `<span class="pill ${v?'bad':'pend'}" style="margin-left:auto;font-size:11px">${a.length}</span>`:''; }
 function alertHtml(){ const a=tmAlerts(); if(!a.length) return ''; return `<div class="note warn"><b>Torquímetros com atenção:</b> ${a.map(([t,s])=>`${esc(t.n)} – ${s.txt.toLowerCase()} (validade ${dBR(t.val)})`).join(' · ')}</div>`; }
 function renderTorq(){
   $('#tm-days').textContent=AVISO_DIAS; $('#tm-alert').innerHTML=alertHtml();
@@ -4404,7 +4429,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
         CL=remote; const keep={}; Object.entries(remote).forEach(([k,v])=>keep[k]=pick(v)); S.insp=keep; saveLocal();
       }
       if(lastTm===null) setTimeout(()=>{ if(lastTm===null){ lastTm=JSON.stringify(S.tm); CLOUD.setTm(S.tm).catch(()=>{}); } },2500);
-      cloudLabel(); refresh();
+      cloudLabel(); refresh(); try{ mvUpd(); }catch(e){ console.warn('mvUpd',e); }
     },
     onNE:m=>{ NE={}; Object.entries(m||{}).forEach(([k,v])=>NE[+k]=v); if(WS.statusColors) bxApply(false); refresh(); },
     onCorr:m=>{ CORR={}; Object.entries(m||{}).forEach(([k,v])=>CORR[+k]=v); applyCorr(); const bc=$('#b-corr'); if(bc) bc.textContent='Correções de campo ('+Object.keys(CORR).length+')'; if(WS.corrLayer) m3CorrLayer(true); if($('#m-corr').classList.contains('on')) renderCorrList(); refresh(); },
@@ -4418,7 +4443,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.02-1437'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.02-1615'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();

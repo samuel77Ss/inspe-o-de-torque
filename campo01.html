@@ -667,7 +667,9 @@ const dtBR=v=>{ try{ const d=v&&v.toDate?v.toDate():new Date(v); return isNaN(d)
 applyCorr();
 // TAG da baixa primeiro; o TAG pesquisado vai para a frente
 function tagTxt(j){ let t=String(j.tagj).split(' / '); const w=(typeof F!=='undefined'?F.q:'').trim().toUpperCase().split(/\s+/).filter(x=>x.length>=3);
-  if(w.length){ const k=t.findIndex(x=>w.some(q=>x.toUpperCase().includes(q))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; } return t.join(' / '); }
+  if(w.length){ const k=t.findIndex(x=>w.some(q=>x.toUpperCase().includes(q))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; }
+  if(t.length>=3){ const isT=x=>/NS\/FS|\btala/i.test(x); if(!isT(t[0])){ const tl=t.slice(1).filter(isT), ot=t.slice(1).filter(x=>!isT(x)); if(tl.length&&ot.length) t=[t[0],...tl,...ot]; } }
+  return t.join(' / '); }
 const TQ=new Map(TORQUE.map(a=>[a[0],{min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
 const TQN=new Map(TORQUE2.map(a=>[a[0],{min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
 const tqT=j=>j&&j.tqn?TQN:TQ;  // reforço usa a tabela nova; o resto continua com a atual
@@ -1145,7 +1147,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.02-1540'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.02-1615'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
