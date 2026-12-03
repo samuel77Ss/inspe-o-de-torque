@@ -225,12 +225,14 @@ label.f input,label.f select,label.f textarea{font-weight:400;color:var(--ink);m
 [data-theme=light] .viewer{background:radial-gradient(ellipse at 50% 30%,#FFFFFF,#E3EAF5 75%)}
 .viewer canvas{width:100%;height:100%;display:block;outline:none;cursor:grab}
 .viewer canvas:active{cursor:grabbing}
+.viewer:fullscreen{width:100vw;height:100vh;border-radius:0;max-height:none}.viewer:fullscreen #cv{width:100%;height:100%}
+#t-rot.on,#t-fs.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}
 .vtoggle{position:absolute;left:16px;top:16px;display:flex;gap:4px;background:rgba(10,22,44,.75);border:1px solid var(--line);border-radius:12px;padding:4px;backdrop-filter:blur(6px)}
 [data-theme=light] .vtoggle,[data-theme=light] .vtools button,[data-theme=light] .vhint,[data-theme=light] .vlegend{background:rgba(255,255,255,.88)}
 .vtoggle button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:9px;font-size:13.5px;color:var(--muted)}
 .vtoggle button svg{width:18px;height:18px}
 .vtoggle button.on{background:linear-gradient(90deg,#2F80FF,#1E63D6);color:#fff;box-shadow:0 4px 14px rgba(47,128,255,.45)}
-.vtools{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:grid;gap:8px}
+.vtools{position:absolute;left:16px;top:70px;display:grid;gap:6px}
 .vtools button{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:rgba(10,22,44,.75);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(6px)}
 .vtools button:hover{border-color:var(--acc)}
 .vtools button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -529,8 +531,8 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 .m3lbl.a{background:#F5C247;color:#2A1E00}.m3lbl.b{background:#5FB6FF;color:#04233F}
 .mlbadge{display:none;margin-left:auto;min-width:18px;padding:0 6px;border-radius:999px;background:#C9A46E;color:#1A1205;font-size:11px;font-weight:800;line-height:18px;text-align:center}
 .wloc{display:flex;gap:6px}.wloc select{min-width:78px;max-width:112px}
-.projsw{position:absolute;top:14px;right:14px;z-index:6;display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:rgba(10,12,15,.72);border:1px solid rgba(201,164,110,.28);vertical-align:middle}
-.projsw button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:5px 12px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:600 13px/1.15 inherit;cursor:pointer}
+.projsw{position:static;margin-left:6px;display:inline-flex;gap:3px;padding:2px;border-radius:12px;background:rgba(10,12,15,.72);border:1px solid rgba(201,164,110,.28);vertical-align:middle}
+.projsw button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:3px 10px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:600 13px/1.15 inherit;cursor:pointer}
 .projsw button small{font-size:10.5px;font-weight:500;opacity:.75}.projsw button.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}.projsw button[data-p=novo].on{background:linear-gradient(180deg,#8B7BFF,#5B4BD6);color:#fff}
 </style>
 </head>
@@ -609,7 +611,7 @@ window.PFX&&window.PFX.dim(true);</script>
       <div class="ws">
         <div class="card viewer" id="viewer">
           <canvas id="cv"></canvas>
-          <div class="vtoggle"><button class="on" id="v3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m12 12 8-4.5M12 12v9M12 12 4 7.5"/></svg>3D</button><button id="vplan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Planta</button><button class="bx" id="vbx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Ver baixas</button><button id="vcorr" title="Mostrar no 3D onde houve correção no campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg>Correções</button></div>
+          <div class="vtoggle"><button class="on" id="v3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m12 12 8-4.5M12 12v9M12 12 4 7.5"/></svg>3D</button><button id="vplan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Planta</button><button class="bx" id="vbx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Ver baixas</button><button id="vcorr" title="Mostrar no 3D onde houve correção no campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg>Correções</button><button id="t-rot" title="Girar 360° ao redor do modelo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>360°</button><button id="t-fs" title="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>Tela cheia</button></div>
           <div class="bxpanel" id="bxpanel">
             <h4><svg viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--ok)" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Baixas no 3D<button id="bx-min" title="Minimizar / abrir o painel" class="bxmin">–</button><button id="bx-close" title="Fechar o modo Ver baixas">×</button></h4>
             <div class="bxnums"><div class="g"><small>Baixadas no filtro</small><b id="bxn-ok">0</b></div><div class="o"><small>Pendentes</small><b id="bxn-pd">0</b></div></div>
@@ -3646,7 +3648,7 @@ function projInit(){
   PROJ=p==='novo'?'novo':'antigo';
   const bar=document.createElement('div'); bar.className='projsw'; bar.id='projsw';
   bar.innerHTML=`<button data-p="antigo">Projeto antigo<small>sem reforço</small></button><button data-p="novo">Projeto novo<small>com reforço</small></button>`;
-  const host=$('#viewer')||document.querySelector('.vtoggle')?.parentNode; if(host){ if(getComputedStyle(host).position==='static') host.style.position='relative'; host.appendChild(bar); } else document.body.appendChild(bar);
+  const host=document.querySelector('#viewer .vtoggle'); if(host){ host.style.alignItems='center'; host.appendChild(bar); } else { const v=$('#viewer'); (v||document.body).appendChild(bar); }
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>projSet(b.dataset.p));
   projMark(); try{ m3ApplyProj(); }catch(e){}
 }
@@ -3905,6 +3907,12 @@ function m3Build(meta,P,L,BP,BD){
       if(a!=null){ a=REP.get(a); mainInst.set(j.item,a); if(!mainRows.has(a)) mainRows.set(a,[]); mainRows.get(a).push(j.item); } } });
   J.forEach(j=>{ let x=0,y=0,z=0,n=0; (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[0].forEach(bi=>{ x+=bolts[bi*3]; y+=bolts[bi*3+1]; z+=bolts[bi*3+2]; n++; }); }); if(n) M3.rowCent.set(j.item,[x/n,y/n,z/n]); });
   m3Resize(); new ResizeObserver(m3Resize).observe(wrap);
+  { const vw=$('#viewer'), fb=$('#t-fs'), rb=$('#t-rot');
+    const setRot=on=>{ controls.autoRotate=on; controls.autoRotateSpeed=1.6; rb&&rb.classList.toggle('on',on); };
+    if(rb) rb.onclick=()=>setRot(!controls.autoRotate);
+    if(fb&&vw) fb.onclick=()=>{ if(document.fullscreenElement) document.exitFullscreen(); else (vw.requestFullscreen||vw.webkitRequestFullscreen).call(vw); };
+    const onFs=()=>{ const on=document.fullscreenElement===vw; fb&&fb.classList.toggle('on',on); if(fb) fb.title=on?'Sair da tela cheia (Esc)':'Tela cheia'; if(!on) setRot(false); setTimeout(m3Resize,60); };
+    document.addEventListener('fullscreenchange',onFs); document.addEventListener('webkitfullscreenchange',onFs); }
   m3View(all,false);
   try{ m3ApplyProj(); }catch(e){ console.error(e); }
   (function loop(){ requestAnimationFrame(loop); if(M3.anim) M3.anim(); controls.update(); renderer.render(scene,camera); m3LblPos(); })();
@@ -4443,7 +4451,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.02-1615'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.03-0741'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
