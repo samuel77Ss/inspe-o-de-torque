@@ -534,6 +534,17 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 .projsw{position:static;margin-left:6px;display:inline-flex;gap:3px;padding:2px;border-radius:12px;background:rgba(10,12,15,.72);border:1px solid rgba(201,164,110,.28);vertical-align:middle}
 .projsw button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:3px 10px;border-radius:9px;border:0;background:transparent;color:#B9C0CA;font:600 13px/1.15 inherit;cursor:pointer}
 .projsw button small{font-size:10.5px;font-weight:500;opacity:.75}.projsw button.on{background:linear-gradient(180deg,#C9A46E,#9C7A45);color:#1A1205}.projsw button[data-p=novo].on{background:linear-gradient(180deg,#8B7BFF,#5B4BD6);color:#fff}
+
+/* coluna da direita do Início desliza sozinha; 3D fica parado */
+.ws{grid-template-rows:auto 1fr}
+.wsright{grid-row:1 / span 2 !important;position:sticky;top:var(--hdrh,92px);max-height:calc(100vh - var(--hdrh,92px) - 14px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}
+.wsright::-webkit-scrollbar{width:8px}.wsright::-webkit-scrollbar-thumb{background:rgba(201,164,110,.35);border-radius:8px}
+#baixa-card{grid-column:auto !important;grid-row:auto !important}
+/* menu recolhível */
+.app.nomenu{grid-template-columns:1fr}.app.nomenu aside{display:none}
+#menutg{flex:0 0 auto}
+@media (max-width:1150px){.ws{grid-template-rows:auto}.wsright{position:static;max-height:none;overflow:visible;grid-row:auto !important}}
+@media (max-width:760px){.app.menuopen aside{display:flex;position:fixed;left:0;top:0;bottom:0;width:240px;z-index:50;overflow:auto}}
 </style>
 </head>
 <body>
@@ -590,6 +601,7 @@ window.PFX&&window.PFX.dim(true);</script>
   </aside>
   <main>
     <header>
+      <button class="iconbtn" id="menutg" title="Mostrar / esconder o menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="ctx">
         <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg><div><small>Projeto</small><b>M.447</b></div></div>
         <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8z"/></svg><div><small>CWA</small><b><select id="cwa-sel" class="cwasel" title="Trocar de CWA"></select></b></div></div>
@@ -640,6 +652,7 @@ window.PFX&&window.PFX.dim(true);</script>
           <div class="card" id="conn-card"></div>
           <div class="card" id="tq-card"></div>
           <div class="card" id="prog-card"></div>
+          <div class="card" id="baixa-card"></div>
         </div>
         <div class="card wslist">
           <div class="tablehd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Conexões da CWA</span>
@@ -653,7 +666,6 @@ window.PFX&&window.PFX.dim(true);</script>
           <div class="wtable"><table><thead><tr><th class="nosort">Elemento</th><th class="nosort">Ligação</th><th class="nosort">Local</th><th class="nosort">Parafuso</th><th class="nosort">Torque (N·m)</th><th class="nosort">Status</th><th class="nosort">Data</th><th class="nosort c">Ver</th></tr></thead><tbody id="wbody"></tbody></table></div>
           <div class="pager" style="padding:0 14px 12px"><span id="wpg"></span><button class="btn sm" id="wprev">‹</button><button class="btn sm" id="wnext">›</button></div>
         </div>
-        <div class="card" id="baixa-card"></div>
       </div>
     </section>
 
@@ -903,7 +915,7 @@ window.PFX&&window.PFX.dim(true);</script>
 </div>
 <div class="modal" id="m-movb" style="width:min(980px,96vw)">
   <div class="hd"><h3>Baixas que podem estar no item errado</h3><button class="x" data-close>×</button></div>
-  <div class="bd"><div class="note warn" style="margin-bottom:10px">Estas baixas estão em ligações que a varredura corrigiu: ligações que estavam com o <b>desenho ou a vista errados</b> (a mesma peça existe no desenho antigo, então o aperto pode ter sido feito lá) ou ligações <b>repetidas</b>, que saíram da lista (a baixa tem que passar para o item que ficou). Para cada uma, escolha: <b>Mover</b> a baixa para o item do desenho antigo, ou <b>Manter</b> se o aperto foi mesmo no local indicado. Nada é alterado sem você clicar.</div><div id="movb-list"></div></div>
+  <div class="bd"><div class="note warn" style="margin-bottom:10px">Estas baixas estão em ligações que a varredura corrigiu: ligações que estavam com o <b>desenho ou a vista errados</b> (a mesma peça existe no desenho antigo, então o aperto pode ter sido feito lá) ou ligações <b>repetidas</b>, que saíram da lista (a baixa tem que passar para o item que ficou). Para cada uma, escolha: <b>Mover</b> a baixa para o item do desenho antigo, ou <b>Manter</b> se o aperto foi mesmo no local indicado.  Nada é alterado sem você clicar.</div><div id="movb-list"></div></div>
   <div class="ft"><button class="btn" data-close>Fechar</button></div>
 </div>
 <div class="modal" id="m-conf">
@@ -2949,7 +2961,7 @@ function renderPainel(){
   const el = group('elev').filter(g=>/^\d{3},\d{3}$/.test(g.k)).sort((a,b)=>parseFloat(b.k.replace(',','.'))-parseFloat(a.k.replace(',','.')));
   const others = group('elev').filter(g=>!/^\d{3},\d{3}$/.test(g.k)).reduce((a,g)=>({k:'Outras / intermediárias',t:a.t+g.t,ok:a.ok+g.ok}),{t:0,ok:0});
   $('#p-elev').innerHTML = el.map(g=>progRow('El. '+g.k,g,'elev|'+g.k)).join('') + (others.t? progRow(others.k,others,''):'');
-  const last = Object.entries(S.insp).sort((a,b)=>(b[1].at||'').localeCompare(a[1].at||'')).slice(0,8);
+  const last = Object.entries(S.insp).filter(([it])=>byItem.get(+it)).sort((a,b)=>(b[1].at||'').localeCompare(a[1].at||'')).slice(0,8);
   $('#p-last').innerHTML = last.length? last.map(([it,v])=>{const j=byItem.get(+it); return `<div class="prog" style="grid-template-columns:1fr auto;cursor:default"><div><span class="tag">${esc(tagMain(j))}</span> <span class="muted">/ ${esc(j.lig)}</span><br><span class="muted" style="font-size:12px">${esc(j.dshort)} · ${esc(j.vista)}</span></div><div class="num">${dBR(v.d)}<br>${esc(v.i||'')}</div></div>`}).join('') : '<div class="empty" style="padding:18px">Nenhuma inspeção lançada ainda.</div>';
   document.querySelectorAll('#p-des .prog,#p-elev .prog').forEach(r=>r.onclick=()=>{ const [k,v]=(r.dataset.k||'').split('|'); if(!k) return; resetFilters(); if(k==='des') $('#f-des').value=v; else $('#f-elev').value=v; page=0; go('juntas'); });
 }
@@ -3230,15 +3242,26 @@ function mvDone(){ try{ return JSON.parse(localStorage.getItem('movb_ok_'+CWA.id
 function mvSetDone(src,val){ const d=mvDone(); d[src]=val; try{ localStorage.setItem('movb_ok_'+CWA.id,JSON.stringify(d)); }catch(e){} }
 function mvPend(){ const d=mvDone(); return MOVEB.filter(p=>S.insp[p.src]&&p.cand.length&&!d[p.src]); }
 function mvUpd(){ { const u=$('#nav-undo'); if(u){ u.onclick=unOpen; u.style.display=(!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin)?'':'none'; } } const b=$('#nav-movb'); if(!b) return; b.onclick=mvOpen; const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin; const n=adm?mvPend().length:0; b.style.display=n?'':'none'; $('#movb-badge').innerHTML=n?`<span class="pill bad" style="font-size:11px">${n}</span>`:''; }
+// critério do desenho 1106: uma baixa antiga pode valer para várias ligações novas
+function mvDist(p,dry){ const ok=[], fica=[]; p.cand.forEach(c=>{ if(S.insp[c.item]) return; const need=c.need||[p.src];
+    const has=n=>+n===+p.src||!!S.insp[n]; const okc= c.cb? (c.full!==false && c.cb.every(g=>g.some(has))) : (c.full!==false && need.every(has)); if(okc) ok.push(c); else fica.push(c); }); return {ok,fica}; }
+function mvCritInfo(p){ const r=mvDist(p,1); return `<div class="muted" style="font-size:12px;margin-bottom:4px">${p.cand.map(c=>`<b>${c.item}</b> ${esc(c.peca)} (${c.qtd}p) – ${S.insp[c.item]?'já tem baixa':r.ok.includes(c)?'<span style="color:var(--ok,#3c9)">recebe a baixa</span>':'<span style="color:#e9a23b">fica pendente – conferir no campo</span>'}`).join('<br>')}</div>`; }
 function mvOpen(){ const L=mvPend(); const jx=it=>byItem.get(+it);
-  $('#movb-list').innerHTML=L.length? `<table><thead><tr><th class="nosort">Baixa hoje no item</th><th class="nosort">Local</th><th class="nosort">Baixa (data · relatório)</th><th class="nosort">Mover para (desenho antigo)</th><th class="nosort"></th></tr></thead><tbody>${L.map(p=>{ const j=jx(p.src), v=S.insp[p.src];
+  $('#movb-list').innerHTML=L.length? `<table><thead><tr><th class="nosort">Baixa hoje no item</th><th class="nosort">Local</th><th class="nosort">Baixa (data · relatório)</th><th class="nosort">Mover para</th><th class="nosort"></th></tr></thead><tbody>${L.map(p=>{ const j=jx(p.src), v=S.insp[p.src];
     return `<tr><td><b>${p.src}</b> · ${esc(j?j.peca:(p.peca||''))}<br><span class="muted">${esc(j?j.lig:(p.lig||''))}</span><br><span class="muted">${p.motivo?esc(p.motivo):`Desenho agora: ${esc(p.src_des)} · ${esc(p.src_vista)} (antes: ${esc(p.prev_des)} · ${esc(p.prev_vista)})`}</span></td>
     <td>${esc(p.fila)} / ${esc(p.eixo)}<br>El. ${esc(p.elev)}<br>${p.qtd} paraf.</td><td>${esc(dBR(v.d||''))}<br>${esc(v.r?relNumTxt(v.r):'sem nº')}<br>${esc(v.i||'')}</td>
-    <td><select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.cand.map(c=>`<option value="${c.item}">${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${S.insp[c.item]?' – JÁ TEM BAIXA (só tira daqui)':''}</option>`).join('')}<option value="rm">— Só tirar a baixa deste item (fica pendente) —</option></select></td>
+    <td>${p.crit?mvCritInfo(p):''}<select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.crit?`<option value="dist">Passar a baixa para as ligações novas que ela cobre (${mvDist(p,1).ok.length} de ${p.cand.length})</option>`:''}${p.cand.map(c=>`<option value="${c.item}">${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${c.cov?(c.cov==='inteira'?' · cobre inteira':' · parcial'):''}${S.insp[c.item]?' – JÁ TEM BAIXA (só tira daqui)':''}</option>`).join('')}<option value="rm">— Só tirar a baixa deste item (fica pendente) —</option></select></td>
     <td style="white-space:nowrap"><button class="btn primary" data-mv="${p.src}">Mover</button> <button class="btn" data-keep="${p.src}">Manter</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Nenhuma baixa para revisar.</div>';
   $('#movb-list').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{ mvSetDone(b.dataset.keep,'manter'); toast('Mantida no item '+b.dataset.keep+'.'); mvUpd(); mvOpen(); });
   $('#movb-list').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{ const src=b.dataset.mv, dst=$(`.mvsel[data-src="${src}"]`).value;
     if(!dst) return toast('Escolha o item de destino.');
+    if(dst==='dist'){ const p=MOVEB.find(x=>String(x.src)===String(src)); const r=mvDist(p); const v0=S.insp[src];
+      const go=()=>{ r.ok.forEach(c=>{ const v=Object.assign({},v0); v.o=((v.o?v.o+' · ':'')+'Baixa do item '+src+' (ligação refeita pelo critério do desenho)').slice(0,400); S.insp[c.item]=v; });
+        if(!r.fica.length){ delete S.insp[src]; }
+        mvSetDone(src,'distribuída→'+r.ok.map(c=>c.item).join(',')+(r.fica.length?' · pendentes '+r.fica.map(c=>c.item).join(','):'')); save();
+        toast(`Baixa do item ${src} passada para ${r.ok.length} ligação(ões)`+(r.fica.length?` · ${r.fica.length} ficou(aram) pendente(s) para conferir no campo (a baixa antiga fica guardada no item ${src}).`:'.'));
+        mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); };
+      return confirmBox('Passar baixa',`A baixa do item <b>${src}</b> (${esc(dBR(v0.d||''))} · ${esc(v0.i||'')}${v0.r?' · rel. '+esc(relNumTxt(v0.r)):''}) vai para: <b>${r.ok.map(c=>c.item+' '+esc(c.peca)).join(', ')||'nenhuma'}</b>.`+(r.fica.length?`<br><br>Ficam pendentes (conferir no campo): <b>${r.fica.map(c=>c.item+' '+esc(c.peca)).join(', ')}</b>.`:''),go); }
     const doIt=()=>{
       if(dst==='rm'||S.insp[dst]){ delete S.insp[src]; mvSetDone(src,'removida'+(dst!=='rm'?' (destino '+dst+' já tinha baixa)':'')); save();
         toast('Baixa retirada do item '+src+' – ele voltou a ficar pendente.'+(dst!=='rm'?' O item '+dst+' já tinha baixa e ficou como estava.':'')); }
@@ -3758,7 +3781,7 @@ function wsRenderList(){
   const pages=Math.max(1,Math.ceil(WS.list.length/WS.per)); if(WS.page>=pages) WS.page=pages-1; if(WS.page<0) WS.page=0;
   const rows=WS.list.slice(WS.page*WS.per,(WS.page+1)*WS.per);
   $('#wbody').innerHTML = rows.length? rows.map(j=>{ const v=S.insp[j.item];
-    return `<tr data-i="${j.item}" class="${WS.cur===j.item?'cur':''}"><td class="tag">${cfBadge(j)}${esc(tagMain(j,WS.words))}</td><td class="wrap">${esc(tagRest(j,WS.words))}</td>
+    return `<tr data-i="${j.item}" class="${WS.cur===j.item?'cur':''}"><td class="tag">${cfBadge(j)}${esc(tagMain(j,wsW()))}</td><td class="wrap">${esc(tagRest(j,wsW()))}</td>
       <td class="muted" style="white-space:nowrap">${esc(j.fila)} / ${esc(j.eixo)}<br>El. ${esc(j.elev)}</td>
       <td style="white-space:nowrap">${pares(j).map(esc).join('<br>')||'<span class="muted">—</span>'}</td>
       <td style="white-space:nowrap">${isMan(j)?'<span class="pill" style="background:rgba(167,139,250,.16);color:#B79CFF">Aperto manual</span>':j.diam?esc(torqueTxt(j)).replace(/ \/ /g,'<br>'):'<span class="muted">—</span>'}</td>
@@ -4518,7 +4541,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.04-0936'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.04-1201'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
@@ -4645,5 +4668,13 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 <script>(function(){const sel=document.getElementById('cwa-sel'); if(!sel||!window.CWA) return;
 sel.innerHTML=CWA.list.map(c=>`<option value="${c.office}" ${c.id===CWA.id?'selected':''}>${c.id} · ${c.nome}</option>`).join('');
 sel.onchange=()=>{ try{localStorage.setItem('cwa_office',sel.value);}catch(e){} location.href=sel.value; };})();</script>
-</body>
+
+<script>(function(){ const app=document.querySelector('.app'), b=document.getElementById('menutg'); if(!app||!b) return;
+  const mob=()=>window.innerWidth<=760;
+  try{ if(localStorage.getItem('menu_off')==='1'&&!mob()) app.classList.add('nomenu'); }catch(e){}
+  const hd=()=>{ const h=document.querySelector('main header'); if(h) document.documentElement.style.setProperty('--hdrh',(h.offsetHeight+8)+'px'); };
+  b.onclick=()=>{ if(mob()){ app.classList.toggle('menuopen'); return; } const off=app.classList.toggle('nomenu'); try{ localStorage.setItem('menu_off',off?'1':'0'); }catch(e){} setTimeout(()=>{ window.dispatchEvent(new Event('resize')); hd(); },30); };
+  document.querySelectorAll('aside .nav').forEach(n=>n.addEventListener('click',()=>app.classList.remove('menuopen')));
+  window.addEventListener('resize',hd); setTimeout(hd,300); hd();
+})();</script></body>
 </html>
