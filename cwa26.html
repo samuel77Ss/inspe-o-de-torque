@@ -583,6 +583,7 @@ window.PFX&&window.PFX.dim(true);</script>
     <button class="nav" data-v="torq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Torquímetros <span id="tm-badge" style="margin-left:auto"></span></button>
     <button class="nav" data-v="dados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>Importar / Exportar</button>
     <button class="nav" data-v="relatorio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Relatórios</button>
+    <button class="nav" id="nav-undo" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>Desfazer por inspetor</button>
     <button class="nav" id="nav-movb" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Baixas a revisar <span id="movb-badge" style="margin-left:auto"></span></button>
     <button class="nav" data-v="melhorias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Melhorias<span class="mlbadge" id="ml-badge"></span></button>
     <div class="side-foot"><b class="ver">Versão 0.5 · Industrial</b><br>Pipe Rack Trecho 2 · CWA 26 · Lotes PR5B / AM22<br>Desenhos DF 1303 · SD 0417 e 0717<br>Modelo 3D: só reforço 0417-SD-00001</div>
@@ -888,6 +889,17 @@ window.PFX&&window.PFX.dim(true);</script>
     <label class="f">Observações<textarea id="mr-obs" rows="4"></textarea></label>
   </div>
   <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn" id="mr-pdf">Gerar PDF</button><button class="btn primary" id="mr-go">Gerar Excel</button></div>
+</div>
+<div class="modal" id="m-undo" style="width:min(640px,96vw)">
+  <div class="hd"><h3>Desfazer tudo de um inspetor</h3><button class="x" data-close>×</button></div>
+  <div class="bd"><div class="note warn" style="margin-bottom:10px">Apaga as <b>baixas</b> e/ou desfaz as <b>correções/conferências</b> e <b>não execuções</b> lançadas por um inspetor <b>nesta CWA (<span id="un-cwa"></span>)</b>. As juntas voltam a ficar <b>pendentes</b> no escritório e no celular. O histórico guarda quem fez e quando. <b>Não tem como voltar atrás.</b></div>
+    <label class="f">Inspetor<select id="un-insp"></select></label>
+    <div id="un-sum" class="note" style="margin:10px 0"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="un-bx" checked> Apagar as baixas</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="un-cr" checked> Desfazer as correções / conferências</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="un-ne" checked> Desfazer as não execuções</label>
+  </div>
+  <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn danger" id="un-go">Desfazer</button></div>
 </div>
 <div class="modal" id="m-movb" style="width:min(980px,96vw)">
   <div class="hd"><h3>Baixas que podem estar no item errado</h3><button class="x" data-close>×</button></div>
@@ -3187,12 +3199,37 @@ $('#reset').onclick=()=>confirmBox('Apagar lançamentos',`Apagar as <b>${fmt(Obj
 // ---------- torquímetros ----------
 function tmAlerts(){ const a=S.tm.map(t=>[t,tmSit(t)]).filter(([t,s])=>s.k!=='ok'); return a; }
 
+function unNames(){ const n=new Set(); Object.values(S.insp).forEach(v=>{ if(v.i) n.add(v.i); }); Object.values(CORR||{}).forEach(c=>{ if(c.nome||c.por) n.add(c.nome||c.por); }); Object.values((typeof NE!=='undefined'&&NE)||{}).forEach(c=>{ if(c&&(c.nome||c.por)) n.add(c.nome||c.por); }); return [...n].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
+function unSel(nm){ return { bx:Object.entries(S.insp).filter(([it,v])=>v.i===nm).map(([it])=>it),
+  cr:Object.entries(CORR||{}).filter(([it,c])=>(c.nome||c.por)===nm).map(([it])=>it),
+  ne:Object.entries((typeof NE!=='undefined'&&NE)||{}).filter(([it,c])=>c&&(c.nome||c.por)===nm).map(([it])=>it) }; }
+function unOpen(){ const L=unNames(); $('#un-cwa').textContent=CWA.id;
+  $('#un-insp').innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('')||'<option value="">(ninguém lançou nada)</option>';
+  const upd=()=>{ const nm=$('#un-insp').value, x=unSel(nm), rel=[...new Set(x.bx.map(it=>S.insp[it].r).filter(Boolean))];
+    $('#un-sum').innerHTML=nm?`<b>${esc(nm)}</b> nesta CWA: <b>${x.bx.length}</b> baixa(s)${rel.length?` (relatório(s) ${rel.map(r=>esc(relNumTxt(r))).join(', ')})`:''} · <b>${x.cr.length}</b> correção(ões)/conferência(s) · <b>${x.ne.length}</b> não execução(ões)`:'Nada para desfazer.'; };
+  $('#un-insp').onchange=upd; upd(); openM('#m-undo'); }
+$('#un-go').onclick=async()=>{ const nm=$('#un-insp').value; if(!nm) return; const x=unSel(nm);
+  const bx=$('#un-bx').checked?x.bx:[], cr=$('#un-cr').checked?x.cr:[], ne=$('#un-ne').checked?x.ne:[];
+  if(!bx.length&&!cr.length&&!ne.length) return toast('Nada marcado para desfazer.');
+  if(!confirm(`DESFAZER o que ${nm} lançou na CWA ${CWA.id}?\n\n${bx.length} baixa(s) apagada(s)\n${cr.length} correção(ões) desfeita(s)\n${ne.length} não execução(ões) desfeita(s)\n\nAs juntas voltam para PENDENTE. Não tem como voltar atrás.`)) return;
+  const conf=prompt(`Segunda confirmação.\n\nDigite o primeiro nome do inspetor (${nm.split(' ')[0].toUpperCase()}) para confirmar:`); if(conf==null) return;
+  if(conf.trim().toUpperCase()!==nm.split(' ')[0].toUpperCase()) return toast('Nome não confere. Nada foi alterado.');
+  $('#un-go').disabled=true;
+  try{
+    bx.forEach(it=>delete S.insp[it]); if(bx.length) save();
+    for(const it of cr){ try{ await CLOUD.delCorr(it,'escritorio – desfeito por inspetor'); }catch(e){ console.warn(e); } delete CORR[it]; }
+    for(const it of ne){ try{ await CLOUD.delNE(it,'escritorio – desfeito por inspetor'); }catch(e){ console.warn(e); } if(typeof NE!=='undefined') delete NE[it]; }
+    try{ applyCorr&&applyCorr(); }catch(e){}
+    closeM(); try{ refreshAll&&refreshAll(); }catch(e){} updBadge&&updBadge();
+    toast(`Desfeito: ${bx.length} baixa(s), ${cr.length} correção(ões) e ${ne.length} não execução(ões) de ${nm}.`);
+  } finally { $('#un-go').disabled=false; } };
+
 /*__MOVEB__*/
 const MOVEB=(window.__MOVEB||[]);
 function mvDone(){ try{ return JSON.parse(localStorage.getItem('movb_ok_'+CWA.id)||'{}'); }catch(e){ return {}; } }
 function mvSetDone(src,val){ const d=mvDone(); d[src]=val; try{ localStorage.setItem('movb_ok_'+CWA.id,JSON.stringify(d)); }catch(e){} }
 function mvPend(){ const d=mvDone(); return MOVEB.filter(p=>S.insp[p.src]&&p.cand.length&&!d[p.src]); }
-function mvUpd(){ const b=$('#nav-movb'); if(!b) return; b.onclick=mvOpen; const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin; const n=adm?mvPend().length:0; b.style.display=n?'':'none'; $('#movb-badge').innerHTML=n?`<span class="pill bad" style="font-size:11px">${n}</span>`:''; }
+function mvUpd(){ { const u=$('#nav-undo'); if(u){ u.onclick=unOpen; u.style.display=(!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin)?'':'none'; } } const b=$('#nav-movb'); if(!b) return; b.onclick=mvOpen; const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin; const n=adm?mvPend().length:0; b.style.display=n?'':'none'; $('#movb-badge').innerHTML=n?`<span class="pill bad" style="font-size:11px">${n}</span>`:''; }
 function mvOpen(){ const L=mvPend(); const jx=it=>byItem.get(+it);
   $('#movb-list').innerHTML=L.length? `<table><thead><tr><th class="nosort">Baixa hoje no item</th><th class="nosort">Local</th><th class="nosort">Baixa (data · relatório)</th><th class="nosort">Mover para (desenho antigo)</th><th class="nosort"></th></tr></thead><tbody>${L.map(p=>{ const j=jx(p.src), v=S.insp[p.src];
     return `<tr><td><b>${p.src}</b> · ${esc(j?j.peca:(p.peca||''))}<br><span class="muted">${esc(j?j.lig:(p.lig||''))}</span><br><span class="muted">${p.motivo?esc(p.motivo):`Desenho agora: ${esc(p.src_des)} · ${esc(p.src_vista)} (antes: ${esc(p.prev_des)} · ${esc(p.prev_vista)})`}</span></td>
@@ -3261,9 +3298,15 @@ function renderRelNew(){
   const gs=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
   const card=([nm,rows])=>{ const b=rows.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0), ds=[...new Set(rows.map(([i,v])=>v.d).filter(Boolean))].sort();
     return `<div class="relnew" style="margin-bottom:10px"><div><div style="font-weight:700;font-size:15px">${esc(nm||'(sem inspetor)')}</div><div class="muted" style="font-size:12.5px"><b>${fmt(rows.length)}</b> junta(s) · ${fmt(b)} parafusos${ds.length?` · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1]):dBR(ds[0])}`:''}</div></div>
-      <div style="flex:1"></div><button class="btn primary big" data-novo="${esc(nm)}">Gerar relatório – ${esc((nm||'sem inspetor').split(' ')[0])}</button></div>`; };
+      <div style="flex:1"></div><button class="btn danger" data-delinsp="${esc(nm)}" style="margin-right:8px">Apagar</button><button class="btn primary big" data-novo="${esc(nm)}">Gerar relatório – ${esc((nm||'sem inspetor').split(' ')[0])}</button></div>`; };
   $('#r-new').innerHTML=`<h3>Baixas aguardando relatório – por inspetor</h3>${gs.length?gs.map(card).join(''):'<div class="relnew"><span class="muted">Nenhuma baixa pendente de relatório.</span></div>'}`;
   document.querySelectorAll('[data-novo]').forEach(b=>b.onclick=()=>openNovo(b.dataset.novo));
+  document.querySelectorAll('[data-delinsp]').forEach(b=>b.onclick=()=>{ const nm=b.dataset.delinsp; const its=semRel().filter(([it,v])=>(v.i||'')===nm).map(([it])=>it); if(!its.length) return;
+    const bolts=its.reduce((a,it)=>a+((byItem.get(+it)||{}).qtd||0),0);
+    if(!confirm(`APAGAR as baixas sem relatório de ${nm||'(sem inspetor)'}?\n\nIsso desfaz ${its.length} baixa(s) (${bolts} parafusos): as juntas voltam para PENDENTE, no escritório e no celular.\nAs baixas dos outros inspetores não são mexidas.\n\nDeseja continuar?`)) return;
+    const conf=prompt('Segunda confirmação.\n\nPara apagar, digite APAGAR:'); if(conf==null) return;
+    if(conf.trim().toUpperCase()!=='APAGAR') return toast('Texto não confere. Nada foi apagado.');
+    its.forEach(it=>delete S.insp[it]); save(); renderRel(); updBadge&&updBadge(); toast(`${its.length} baixa(s) de ${nm||'(sem inspetor)'} apagada(s).`); });
 }
 function openNovo(insp){
   insp=insp||''; const sr=semRel().filter(([i,v])=>(v.i||'')===insp); const uq=k=>[...new Set(sr.map(([i,v])=>v[k]).filter(Boolean))].sort();
@@ -4475,7 +4518,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.04-0823'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.04-0936'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
