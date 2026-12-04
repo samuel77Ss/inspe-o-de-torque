@@ -891,7 +891,7 @@ window.PFX&&window.PFX.dim(true);</script>
 </div>
 <div class="modal" id="m-movb" style="width:min(980px,96vw)">
   <div class="hd"><h3>Baixas que podem estar no item errado</h3><button class="x" data-close>×</button></div>
-  <div class="bd"><div class="note warn" style="margin-bottom:10px">Estas baixas foram dadas em ligações que estavam com o <b>desenho ou a vista errados</b> no sistema (corrigido em 02/12/2026). A mesma peça existe no desenho antigo, então o aperto pode ter sido feito lá. Para cada uma, escolha: <b>Mover</b> a baixa para o item do desenho antigo, ou <b>Manter</b> se o aperto foi mesmo no local indicado. Nada é alterado sem você clicar.</div><div id="movb-list"></div></div>
+  <div class="bd"><div class="note warn" style="margin-bottom:10px">Estas baixas estão em ligações que a varredura corrigiu: ligações que estavam com o <b>desenho ou a vista errados</b> (a mesma peça existe no desenho antigo, então o aperto pode ter sido feito lá) ou ligações <b>repetidas</b>, que saíram da lista (a baixa tem que passar para o item que ficou). Para cada uma, escolha: <b>Mover</b> a baixa para o item do desenho antigo, ou <b>Manter</b> se o aperto foi mesmo no local indicado. Nada é alterado sem você clicar.</div><div id="movb-list"></div></div>
   <div class="ft"><button class="btn" data-close>Fechar</button></div>
 </div>
 <div class="modal" id="m-conf">
@@ -3195,15 +3195,22 @@ function mvPend(){ const d=mvDone(); return MOVEB.filter(p=>S.insp[p.src]&&p.can
 function mvUpd(){ const b=$('#nav-movb'); if(!b) return; b.onclick=mvOpen; const adm=!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin; const n=adm?mvPend().length:0; b.style.display=n?'':'none'; $('#movb-badge').innerHTML=n?`<span class="pill bad" style="font-size:11px">${n}</span>`:''; }
 function mvOpen(){ const L=mvPend(); const jx=it=>byItem.get(+it);
   $('#movb-list').innerHTML=L.length? `<table><thead><tr><th class="nosort">Baixa hoje no item</th><th class="nosort">Local</th><th class="nosort">Baixa (data · relatório)</th><th class="nosort">Mover para (desenho antigo)</th><th class="nosort"></th></tr></thead><tbody>${L.map(p=>{ const j=jx(p.src), v=S.insp[p.src];
-    return `<tr><td><b>${p.src}</b> · ${esc(j?j.peca:'')}<br><span class="muted">${esc(j?j.lig:'')}</span><br><span class="muted">Desenho agora: ${esc(p.src_des)} · ${esc(p.src_vista)} (antes: ${esc(p.prev_des)} · ${esc(p.prev_vista)})</span></td>
+    return `<tr><td><b>${p.src}</b> · ${esc(j?j.peca:(p.peca||''))}<br><span class="muted">${esc(j?j.lig:(p.lig||''))}</span><br><span class="muted">${p.motivo?esc(p.motivo):`Desenho agora: ${esc(p.src_des)} · ${esc(p.src_vista)} (antes: ${esc(p.prev_des)} · ${esc(p.prev_vista)})`}</span></td>
     <td>${esc(p.fila)} / ${esc(p.eixo)}<br>El. ${esc(p.elev)}<br>${p.qtd} paraf.</td><td>${esc(dBR(v.d||''))}<br>${esc(v.r?relNumTxt(v.r):'sem nº')}<br>${esc(v.i||'')}</td>
-    <td><select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.cand.map(c=>`<option value="${c.item}" ${S.insp[c.item]?'disabled':''}>${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${S.insp[c.item]?' (já tem baixa)':''}</option>`).join('')}</select></td>
+    <td><select class="mvsel" data-src="${p.src}" style="max-width:300px">${p.cand.map(c=>`<option value="${c.item}">${c.item} · ${esc(c.peca)} ↔ ${esc(c.lig)} · ${esc(c.fila)}/${esc(c.eixo)} · El. ${esc(c.elev)} · ${c.qtd} paraf.${S.insp[c.item]?' – JÁ TEM BAIXA (só tira daqui)':''}</option>`).join('')}<option value="rm">— Só tirar a baixa deste item (fica pendente) —</option></select></td>
     <td style="white-space:nowrap"><button class="btn primary" data-mv="${p.src}">Mover</button> <button class="btn" data-keep="${p.src}">Manter</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Nenhuma baixa para revisar.</div>';
   $('#movb-list').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{ mvSetDone(b.dataset.keep,'manter'); toast('Mantida no item '+b.dataset.keep+'.'); mvUpd(); mvOpen(); });
   $('#movb-list').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{ const src=b.dataset.mv, dst=$(`.mvsel[data-src="${src}"]`).value;
-    if(!dst) return toast('Escolha o item de destino.'); if(S.insp[dst]) return toast('O item '+dst+' já tem baixa.');
-    const v=Object.assign({},S.insp[src]); v.o=((v.o?v.o+' · ':'')+'Baixa movida do item '+src+' (desenho trocado)').slice(0,400);
-    S.insp[dst]=v; delete S.insp[src]; mvSetDone(src,'movida→'+dst); save(); toast('Baixa movida do item '+src+' para o '+dst+'. O item '+src+' voltou a ficar pendente.'); mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); });
+    if(!dst) return toast('Escolha o item de destino.');
+    const doIt=()=>{
+      if(dst==='rm'||S.insp[dst]){ delete S.insp[src]; mvSetDone(src,'removida'+(dst!=='rm'?' (destino '+dst+' já tinha baixa)':'')); save();
+        toast('Baixa retirada do item '+src+' – ele voltou a ficar pendente.'+(dst!=='rm'?' O item '+dst+' já tinha baixa e ficou como estava.':'')); }
+      else { const v=Object.assign({},S.insp[src]); v.o=((v.o?v.o+' · ':'')+'Baixa movida do item '+src+' (desenho trocado)').slice(0,400);
+        S.insp[dst]=v; delete S.insp[src]; mvSetDone(src,'movida→'+dst); save(); toast('Baixa movida do item '+src+' para o '+dst+'. O item '+src+' voltou a ficar pendente.'); }
+      mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); };
+    if(dst==='rm') return confirmBox('Tirar baixa','Tirar a baixa do item <b>'+src+'</b>? Ele volta a ficar pendente e a baixa não vai para nenhum outro item.',doIt);
+    if(S.insp[dst]) return confirmBox('Destino já tem baixa','O item <b>'+dst+'</b> já tem baixa. A baixa do item <b>'+src+'</b> será só retirada (ele volta a ficar pendente) e o item '+dst+' fica como está. Continuar?',doIt);
+    doIt(); return; mvUpd(); try{ refreshAll&&refreshAll(); }catch(e){} mvOpen(); });
   openM('#m-movb'); }
 function updBadge(){ try{ mvUpd(); }catch(e){ console.warn('mvUpd',e); }  const a=tmAlerts(); const v=a.filter(x=>x[1].k==='venc').length; $('#tm-badge').innerHTML = a.length? `<span class="pill ${v?'bad':'pend'}" style="margin-left:auto;font-size:11px">${a.length}</span>`:''; }
 function alertHtml(){ const a=tmAlerts(); if(!a.length) return ''; return `<div class="note warn"><b>Torquímetros com atenção:</b> ${a.map(([t,s])=>`${esc(t.n)} – ${s.txt.toLowerCase()} (validade ${dBR(t.val)})`).join(' · ')}</div>`; }
@@ -3250,19 +3257,25 @@ function relGroups(){
 }
 function semRel(){ return Object.entries(S.insp).filter(([it,v])=>!(v.r||'') && byItem.get(+it)); }
 function renderRelNew(){
-  const sr=semRel(), b=sr.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0), ds=[...new Set(sr.map(([i,v])=>v.d).filter(Boolean))].sort();
-  $('#r-new').innerHTML=`<h3>Baixas aguardando relatório</h3><div class="relnew"><div><div class="big">${fmt(sr.length)}</div><div class="muted" style="font-size:12.5px">junta(s) · ${fmt(b)} parafusos${ds.length?` · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1]):dBR(ds[0])}`:''}</div></div>
-    <div style="flex:1"></div>${sr.length?`<button class="btn danger" data-del="">Apagar</button><button class="btn primary big" id="r-novo">Gerar novo relatório</button>`:'<span class="muted">Nenhuma baixa pendente de relatório.</span>'}</div>`;
-  const bt=$('#r-novo'); if(bt) bt.onclick=openNovo;
+  const sr=semRel(); const m=new Map(); sr.forEach(r=>{ const k=r[1].i||''; if(!m.has(k)) m.set(k,[]); m.get(k).push(r); });
+  const gs=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+  const card=([nm,rows])=>{ const b=rows.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0), ds=[...new Set(rows.map(([i,v])=>v.d).filter(Boolean))].sort();
+    return `<div class="relnew" style="margin-bottom:10px"><div><div style="font-weight:700;font-size:15px">${esc(nm||'(sem inspetor)')}</div><div class="muted" style="font-size:12.5px"><b>${fmt(rows.length)}</b> junta(s) · ${fmt(b)} parafusos${ds.length?` · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1]):dBR(ds[0])}`:''}</div></div>
+      <div style="flex:1"></div><button class="btn primary big" data-novo="${esc(nm)}">Gerar relatório – ${esc((nm||'sem inspetor').split(' ')[0])}</button></div>`; };
+  $('#r-new').innerHTML=`<h3>Baixas aguardando relatório – por inspetor</h3>${gs.length?gs.map(card).join(''):'<div class="relnew"><span class="muted">Nenhuma baixa pendente de relatório.</span></div>'}`;
+  document.querySelectorAll('[data-novo]').forEach(b=>b.onclick=()=>openNovo(b.dataset.novo));
 }
-function openNovo(){
-  const sr=semRel(); const uq=k=>[...new Set(sr.map(([i,v])=>v[k]).filter(Boolean))].sort();
+function openNovo(insp){
+  insp=insp||''; const sr=semRel().filter(([i,v])=>(v.i||'')===insp); const uq=k=>[...new Set(sr.map(([i,v])=>v[k]).filter(Boolean))].sort();
   $('#mn-data').innerHTML='<option value="">Todas as datas</option>'+uq('d').map(d=>`<option value="${d}">${dBR(d)}</option>`).join('');
-  $('#mn-insp').innerHTML='<option value="">Todos</option>'+uq('i').map(x=>`<option>${esc(x)}</option>`).join('');
-  const upd=()=>{ const f=novoSel(); const b=f.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0); $('#mn-sum').innerHTML=`<b>${fmt(f.length)}</b> junta(s) · <b>${fmt(b)}</b> parafusos · <b>${Math.ceil(f.length/REL_PER)||0}</b> página(s)`; $('#mn-go').disabled=!f.length; };
+  $('#mn-insp').innerHTML=`<option value="${esc(insp)}">${esc(insp||'(sem inspetor)')}</option>`; $('#mn-insp').disabled=true;
+  const upd=()=>{ const f=novoSel(); const b=f.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0); const gs=novoGrupos(f);
+    $('#mn-sum').innerHTML=`<b>${fmt(f.length)}</b> junta(s) · <b>${fmt(b)}</b> parafusos`+(gs.length>1?`<br>Serão gerados <b>${gs.length} relatórios</b>, um por inspetor: ${gs.map(g=>`<b>${esc(g.i||'(sem inspetor)')}</b> (${g.rows.length} junta(s))`).join(' · ')}`:` · <b>${Math.ceil(f.length/REL_PER)||0}</b> página(s)`);
+    $('#mn-go').disabled=!f.length; $('#mn-go').textContent=gs.length>1?`Gerar ${gs.length} relatórios`:'Gerar relatório'; };
   ['#mn-data','#mn-insp'].forEach(x=>$(x).onchange=upd); upd(); openM('#m-novo');
 }
-function novoSel(){ const d=$('#mn-data').value, i=$('#mn-insp').value; return semRel().filter(([it,v])=>(!d||v.d===d)&&(!i||v.i===i)); }
+function novoGrupos(f){ const m=new Map(); f.forEach(r=>{ const k=r[1].i||''; if(!m.has(k)) m.set(k,{i:k,rows:[]}); m.get(k).rows.push(r); }); return [...m.values()].sort((a,b)=>a.i.localeCompare(b.i,'pt-BR')); }
+function novoSel(){ const d=$('#mn-data').value, i=$('#mn-insp').value; return semRel().filter(([it,v])=>(!d||v.d===d)&&((v.i||'')===i)); }
 async function proxNumero(){
   const mx=Math.max(0,...Object.values(S.insp).map(v=>/^\d+$/.test(v.r||'')?+v.r:0));
   if(window.CLOUD&&CLOUD.user&&CLOUD.nextRel) return await CLOUD.nextRel(mx);
@@ -3321,7 +3334,18 @@ function openRel(num){
   openM('#m-rel');
 }
 $('#mn-go').onclick=async()=>{ const f=novoSel(); if(!f.length) return; $('#mn-go').disabled=true; $('#mn-go').textContent='Gerando nº…';
-  try{ const n=await proxNumero(); f.forEach(([it,v])=>{ v.r=n; }); save(); closeM(); renderRel(); toast(`Relatório nº ${n} criado com ${f.length} junta(s).`); openRel(n); }
+  try{ const gs=novoGrupos(f), feitos=[]; let pulou=0;
+    for(const g of gs){
+      const n=await proxNumero();
+      const livres=g.rows.filter(([it])=>S.insp[it]&&!(S.insp[it].r||''));   // trava: baixa que entrou em outro relatório nesse meio-tempo fica de fora
+      pulou+=g.rows.length-livres.length;
+      if(!livres.length) continue;
+      livres.forEach(([it])=>{ S.insp[it].r=n; }); feitos.push({n,i:g.i,q:livres.length}); save();
+    }
+    closeM(); renderRel();
+    if(!feitos.length) return toast('Essas baixas já entraram em outro relatório (alguém gerou ao mesmo tempo). Nada foi gerado.');
+    toast(feitos.map(x=>`Relatório nº ${x.n} – ${x.i||'sem inspetor'} (${x.q} junta(s))`).join(' · ')+(pulou?` · ${pulou} baixa(s) já estavam em outro relatório e ficaram de fora`:''));
+    openRel(feitos[0].n); }
   catch(e){ console.error(e); toast('Não foi possível gerar o número: '+(e.code||e.message)+(String(e.code||'').includes('permission')?' (somente administrador gera relatório)':'')); }
   finally{ $('#mn-go').disabled=false; $('#mn-go').textContent='Gerar relatório'; } };
 $('#mr-pdf').onclick=async()=>{ S.cfg=S.cfg||{}; S.cfg.proc3=S.cfg.proc=$('#mr-proc').value.trim()||PROC_PAD; save();
@@ -4451,7 +4475,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.03-0741'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.04-0823'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
