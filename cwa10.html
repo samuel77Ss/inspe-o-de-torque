@@ -899,6 +899,7 @@ window.PFX&&window.PFX.dim(true);</script>
     </div>
     <label class="f">Procedimento<input type="text" id="mr-proc" placeholder="ex.: código do procedimento de torque"></label>
     <label class="f">Observações<textarea id="mr-obs" rows="4"></textarea></label>
+    <div id="mr-tqfix" style="display:none;margin-top:10px"></div>
   </div>
   <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn" id="mr-pdf">Gerar PDF</button><button class="btn primary" id="mr-go">Gerar Excel</button></div>
 </div>
@@ -925,7 +926,7 @@ window.PFX&&window.PFX.dim(true);</script>
 </div>
 <div class="toast" id="toast"></div>
 
-<script>window.CWA={"id": "10", "suf": "_cwa10", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "01", "nome": "Tanque de Polpa", "office": "cwa01.html", "campo": "campo01.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "10", "nome": "Pipe Rack Trecho 5", "office": "cwa10.html", "campo": "campo10.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
+<script>window.CWA={"id": "10", "suf": "_cwa10", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "01", "nome": "Tanque de Polpa", "office": "cwa01.html", "campo": "campo01.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "06", "nome": "2ª Classificação – Remoagem", "office": "cwa06.html", "campo": "campo06.html"}, {"id": "10", "nome": "Pipe Rack Trecho 5", "office": "cwa10.html", "campo": "campo10.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';</script>
 <script src="firebase-config.js"></script>
 <script src="fb.js"></script>
 <script src="sync.js"></script>
@@ -2450,15 +2451,15 @@ const TORQUE_TAB = [["½\"","½\"-13UNC",98,116,10,12],
  ["1⅜\"","1.3/8\"-6UNC",2335,2370,238,242],
  ["1½\"","1.1/2\"-6UNC",3040,3090,310,315]]
 ;
-const TORQUE_TAB2 = [["½\"","½\"-13UNC",95,116,9,12],
- ["⅝\"","5/8\"-11UNC",200,255,21,26],
- ["¾\"","¾\"-10UNC",375,410,38,42],
+const TORQUE_TAB2 = [["½\"","½\"-13UNC",98,116,10,12],
+ ["⅝\"","5/8\"-11UNC",215,255,22,26],
+ ["¾\"","¾\"-10UNC",400,430,40,44],
  ["⅞\"","7/8\"-9UNC",745,785,76,80],
- ["1\"","1\"-8UNC",1060,1120,108,115],
- ["1⅛\"","1.1/8\"-7UNC",1225,1275,125,130],
- ["1¼\"","1.1/4\"-7UNC",1960,2060,200,210],
- ["1⅜\"","1.3/8\"-6UNC",2310,2370,235,242],
- ["1½\"","1.1/2\"-6UNC",3020,3090,308,315]]
+ ["1\"","1\"-8UNC",1080,1120,110,115],
+ ["1⅛\"","1.1/8\"-7UNC",1255,1275,128,130],
+ ["1¼\"","1.1/4\"-7UNC",2010,2060,205,210],
+ ["1⅜\"","1.3/8\"-6UNC",2335,2370,238,242],
+ ["1½\"","1.1/2\"-6UNC",3040,3090,310,315]]
 ;
 const TM_BASE = [
 [
@@ -2841,7 +2842,7 @@ const COLS = ['des','vista','elev','fila','eixo','peca','lig','tipo','qtd','spec
 const AVISO_DIAS = 30;
 const TQ = new Map(TORQUE_TAB.map(a=>[a[0],{d:a[0],rosca:a[1],min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
 const TQN = new Map(TORQUE_TAB2.map(a=>[a[0],{d:a[0],rosca:a[1],min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
-const tqT = j=> j&&j.tqn? TQN : TQ;  // reforço: tabela do projeto novo (SD-00017)
+const tqT = j=> j&&j.tqn? TQN : TQ;  // reforço: mesma tabela do projeto antigo (CTE) – decisão 07/12/2026
 const MTQ = ()=> tqT(typeof pendingItems!=='undefined'&&pendingItems&&pendingItems.length? byItem.get(pendingItems[0]) : null);
 const isSub = j=> j.sub===1, isRef = j=> !!j.ref;
 const diams = j=> [...new Set(String(j.diam||'').split(' / ').map(x=>x.trim()).filter(Boolean))];
@@ -3099,7 +3100,7 @@ function openDet(it){
   $('#md-title').innerHTML = `${esc(tagMain(j))} <span class="muted" style="font-weight:400">/ ${esc(tagRest(j))}</span>`;
   const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],['Vista',j.vista],['Elevação',j.elev],['Fila',j.fila],['Eixo',j.eixo],['TAG peça',j.peca],['Ligação',j.lig],['Junção',j.tagj],['Tipo de ligação',j.tipo],['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Status',isSub(j)?`<span class="pill sub">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Substituída no projeto novo – não montar'}</span>`:v?'<span class="pill ok">Inspecionado</span>':NE[it]?'<span class="pill ne">Não executada – justificada</span>':'<span class="pill pend">Pendente</span>']];
   if(v) kv.push(['Data da inspeção',dBR(v.d)],['Inspetor',v.i||'—'],['Nº relatório',v.r||'—'],['Torquímetro',v.tm? v.tm+(tmBy(v.tm)?' · escala '+escTxt(tmBy(v.tm))+' · cert. '+tmBy(v.tm).cert:''):'—'],['Torque aplicado',v.tq!=null&&v.tq!==''? v.tq+' N·m':'—'],['Torque',v.t||'—'],['Obs. inspeção',v.o||'—']);
-  if(isRef(j)) kv.push(['Projeto novo','<span class="pill ref">Reforço</span> Ligação do IFC SD-00016 rev.1 · torque pela tabela do desenho SD-00017'+(j.nt?' · <span class="pill ntag">TAG a confirmar</span>':'')]);
+  if(isRef(j)) kv.push(['Projeto novo','<span class="pill ref">Reforço</span> Ligação do IFC SD-00016 rev.1 · torque pela mesma tabela do projeto antigo (CTE)'+(j.nt?' · <span class="pill ntag">TAG a confirmar</span>':'')]);
   if(j.sub===2) kv.push(['Projeto novo','<span class="pill pend">Parte dos parafusos desta junta mudou no projeto novo – conferir</span>']);
   if(NE[it]) kv.push(['Não execução', `<span class="pill ne">Não executada – justificada</span><br>${esc(NE[it].motivo)}<br><span class="muted">${esc(NE[it].nome||NE[it].por||'')} · ${dtBR2(NE[it].quando)}</span>`]);
   if(CORR[it]){ const c=CORR[it]; kv.push(['Conferência', `${c.tipo==='corrigida'?'Corrigida':'Confirmada'} no campo por ${c.nome||c.por||''} em ${dtBR2(c.quando)}`]); if(c.tipo==='corrigida'&&c.ant) kv.push(['Antes da correção', `${c.ant.qtd??'—'} parafusos · ${c.ant.tagj||''}`]); if(c.grupos&&c.grupos.length) kv.push(['Grupos', c.grupos.map(g=>g[0]+' = '+g[1]).join(' · ')]); if(c.motivo) kv.push(['Motivo',c.motivo]); }
@@ -3320,7 +3321,7 @@ function renderRelNew(){
   const sr=semRel(); const m=new Map(); sr.forEach(r=>{ const k=r[1].i||''; if(!m.has(k)) m.set(k,[]); m.get(k).push(r); });
   const gs=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
   const card=([nm,rows])=>{ const b=rows.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0), ds=[...new Set(rows.map(([i,v])=>v.d).filter(Boolean))].sort();
-    return `<div class="relnew" style="margin-bottom:10px"><div><div style="font-weight:700;font-size:15px">${esc(nm||'(sem inspetor)')}</div><div class="muted" style="font-size:12.5px"><b>${fmt(rows.length)}</b> junta(s) · ${fmt(b)} parafusos${ds.length?` · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1]):dBR(ds[0])}`:''}</div></div>
+    return `<div class="relnew" style="margin-bottom:10px"><div><div style="font-weight:700;font-size:15px">${esc(nm||'(sem inspetor)')}</div><div class="muted" style="font-size:12.5px"><b>${fmt(rows.length)}</b> junta(s) · ${fmt(b)} parafusos${ds.length?` · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1])+` (<b>${ds.length} datas</b> → ${ds.length} relatórios)`:dBR(ds[0])}`:''}${ds.some(d=>d>today())?' · <span style="color:#e9a23b">⚠ tem data no futuro</span>':''}</div></div>
       <div style="flex:1"></div><button class="btn danger" data-delinsp="${esc(nm)}" style="margin-right:8px">Apagar</button><button class="btn primary big" data-novo="${esc(nm)}">Gerar relatório – ${esc((nm||'sem inspetor').split(' ')[0])}</button></div>`; };
   $('#r-new').innerHTML=`<h3>Baixas aguardando relatório – por inspetor</h3>${gs.length?gs.map(card).join(''):'<div class="relnew"><span class="muted">Nenhuma baixa pendente de relatório.</span></div>'}`;
   document.querySelectorAll('[data-novo]').forEach(b=>b.onclick=()=>openNovo(b.dataset.novo));
@@ -3336,11 +3337,13 @@ function openNovo(insp){
   $('#mn-data').innerHTML='<option value="">Todas as datas</option>'+uq('d').map(d=>`<option value="${d}">${dBR(d)}</option>`).join('');
   $('#mn-insp').innerHTML=`<option value="${esc(insp)}">${esc(insp||'(sem inspetor)')}</option>`; $('#mn-insp').disabled=true;
   const upd=()=>{ const f=novoSel(); const b=f.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0); const gs=novoGrupos(f);
-    $('#mn-sum').innerHTML=`<b>${fmt(f.length)}</b> junta(s) · <b>${fmt(b)}</b> parafusos`+(gs.length>1?`<br>Serão gerados <b>${gs.length} relatórios</b>, um por inspetor: ${gs.map(g=>`<b>${esc(g.i||'(sem inspetor)')}</b> (${g.rows.length} junta(s))`).join(' · ')}`:` · <b>${Math.ceil(f.length/REL_PER)||0}</b> página(s)`);
+    const fut=gs.filter(g=>g.d&&g.d>today());
+    $('#mn-sum').innerHTML=`<b>${fmt(f.length)}</b> junta(s) · <b>${fmt(b)}</b> parafusos`+(gs.length>1?`<br>Serão gerados <b>${gs.length} relatórios</b>, <b>um por data de baixa</b>, na ordem das datas: ${gs.map(g=>`<b>${g.d?dBR(g.d):'(sem data)'}</b> (${g.rows.length} junta(s))`).join(' · ')}`:` · <b>${Math.ceil(f.length/REL_PER)||0}</b> página(s)`)
+      +(fut.length?`<br><span style="color:#e9a23b">⚠ Data no futuro: ${fut.map(g=>dBR(g.d)+' ('+g.rows.length+' junta(s))').join(', ')} – provavelmente digitada errada. Confira antes de gerar.</span>`:'');
     $('#mn-go').disabled=!f.length; $('#mn-go').textContent=gs.length>1?`Gerar ${gs.length} relatórios`:'Gerar relatório'; };
   ['#mn-data','#mn-insp'].forEach(x=>$(x).onchange=upd); upd(); openM('#m-novo');
 }
-function novoGrupos(f){ const m=new Map(); f.forEach(r=>{ const k=r[1].i||''; if(!m.has(k)) m.set(k,{i:k,rows:[]}); m.get(k).rows.push(r); }); return [...m.values()].sort((a,b)=>a.i.localeCompare(b.i,'pt-BR')); }
+function novoGrupos(f){ const m=new Map(); f.forEach(r=>{ const i=r[1].i||'', d=r[1].d||''; const k=i+'|'+d; if(!m.has(k)) m.set(k,{i,d,rows:[]}); m.get(k).rows.push(r); }); return [...m.values()].sort((a,b)=>a.i.localeCompare(b.i,'pt-BR')||a.d.localeCompare(b.d)); }
 function novoSel(){ const d=$('#mn-data').value, i=$('#mn-insp').value; return semRel().filter(([it,v])=>(!d||v.d===d)&&((v.i||'')===i)); }
 async function proxNumero(){
   const mx=Math.max(0,...Object.values(S.insp).map(v=>/^\d+$/.test(v.r||'')?+v.r:0));
@@ -3350,7 +3353,7 @@ async function proxNumero(){
 function renderRel(){
   renderRelNew();
   const arr=relGroups().filter(g=>g.k);
-  $('#r-list').innerHTML = arr.length? `<table><thead><tr><th class="nosort">Nº relatório</th><th class="nosort c">Ligações</th><th class="nosort c">Parafusos</th><th class="nosort c">Páginas</th><th class="nosort">Data(s)</th><th class="nosort">Inspetor(es)</th><th class="nosort">Executante(s)</th><th class="nosort">Torquímetro(s) – nº · escala · certificado</th><th class="nosort"></th></tr></thead><tbody>${arr.map(g=>`<tr><td class="tag">${g.k?esc(relNumTxt(g.k)):'<span class="muted">(sem nº de relatório)</span>'}</td><td class="c">${fmt(g.items.length)}</td><td class="c">${fmt(g.b)}</td><td class="c">${Math.ceil(g.items.length/REL_PER)}</td><td>${[...g.dates].sort().map(dBR).join(', ')}</td><td>${esc([...g.insp].join(', '))}</td><td>${g.exe.size?esc([...g.exe].join(', ')):'<span class="pill pend">não informado</span>'}</td><td>${[...g.tms].map(n=>{const t=tmBy(n); return esc(n)+(t?' · '+escTxt(t)+' · cert. '+esc(t.cert):'');}).join('<br>')}</td><td>${g.k?`<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="${esc(g.k)}" title="Apagar este relatório e desfazer as baixas dele">Apagar</button><button class="btn" data-ren="${esc(g.k)}" title="Trocar o nº deste relatório">Renomear</button><button class="btn primary" data-rel="${esc(g.k)}">Gerar relatório</button></div>`:'<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="">Apagar</button><button class="btn primary" data-ren="">Definir nº do relatório</button></div>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nenhum relatório gerado ainda.</div>';
+  $('#r-list').innerHTML = arr.length? `<table><thead><tr><th class="nosort">Nº relatório</th><th class="nosort c">Ligações</th><th class="nosort c">Parafusos</th><th class="nosort c">Páginas</th><th class="nosort">Data(s)</th><th class="nosort">Inspetor(es)</th><th class="nosort">Executante(s)</th><th class="nosort">Torquímetro(s) – nº · escala · certificado</th><th class="nosort"></th></tr></thead><tbody>${arr.map(g=>`<tr><td class="tag">${g.k?esc(relNumTxt(g.k)):'<span class="muted">(sem nº de relatório)</span>'}</td><td class="c">${fmt(g.items.length)}</td><td class="c">${fmt(g.b)}</td><td class="c">${Math.ceil(g.items.length/REL_PER)}</td><td>${[...g.dates].sort().map(dBR).join(', ')}</td><td>${esc([...g.insp].join(', '))}</td><td>${g.exe.size?esc([...g.exe].join(', ')):'<span class="pill pend">não informado</span>'}</td><td>${[...g.tms].map(n=>{const t=tmBy(n); return esc(n)+(t?' · '+escTxt(t)+' · cert. '+esc(t.cert):'');}).join('<br>')}</td><td>${g.k?`<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="${esc(g.k)}" title="Apagar este relatório e desfazer as baixas dele">Apagar</button><button class="btn" data-ren="${esc(g.k)}" title="Trocar o nº deste relatório">Renomear</button>${(g.dates.size>1||g.insp.size>1)?`<button class="btn" data-split="${esc(g.k)}" title="Um relatório para cada inspetor e data">Dividir por inspetor/data</button>`:''}<button class="btn primary" data-rel="${esc(g.k)}">Gerar relatório</button></div>`:'<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="">Apagar</button><button class="btn primary" data-ren="">Definir nº do relatório</button></div>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nenhum relatório gerado ainda.</div>';
   document.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>openRel(b.dataset.rel));
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const k=b.dataset.del, nome=k||'(sem nº de relatório)';
     const its=Object.entries(S.insp).filter(([it,v])=>(v.r||'')===k).map(([it])=>it); if(!its.length) return;
@@ -3359,6 +3362,16 @@ function renderRel(){
     const conf=prompt(`Segunda confirmação.\n\nPara apagar de vez, digite ${k?'o nº do relatório ('+k+')':'APAGAR'}:`); if(conf==null) return;
     if(conf.trim().toUpperCase()!==(k||'APAGAR').toUpperCase()) return toast('Texto não confere. Nada foi apagado.');
     its.forEach(it=>delete S.insp[it]); save(); renderRel(); updBadge&&updBadge(); toast(`Relatório ${nome} apagado: ${its.length} baixa(s) desfeita(s).`); });
+  document.querySelectorAll('[data-split]').forEach(b=>b.onclick=()=>{ const k=b.dataset.split;
+    const its=Object.entries(S.insp).filter(([it,v])=>(v.r||'')===k&&byItem.get(+it));
+    // grupos = inspetor + data (nunca junta baixas de inspetores diferentes, mesmo no mesmo dia); ordem: data, depois inspetor
+    const gm=new Map(); its.forEach(([it,v])=>{ const key=(v.d||'')+'|'+(v.i||''); if(!gm.has(key)) gm.set(key,{d:v.d||'',i:v.i||'',its:[]}); gm.get(key).its.push(it); });
+    const gs=[...gm.values()].sort((x,y)=>x.d.localeCompare(y.d)||x.i.localeCompare(y.i,'pt-BR')); if(gs.length<2) return;
+    const fut=[...new Set(gs.filter(g=>g.d&&g.d>today()).map(g=>g.d))], lab=g=>`${g.d?dBR(g.d):'(sem data)'} · ${esc(g.i||'(sem inspetor)')} – ${g.its.length} junta(s)`;
+    confirmBox('Dividir relatório',`O relatório <b>${esc(relNumTxt(k))}</b> vai virar <b>${gs.length} relatórios</b>, um por <b>inspetor e data</b>, em sequência:<br>· <b>${esc(k)}</b>: ${lab(gs[0])}<br>`+gs.slice(1).map(g=>`· próximo nº: ${lab(g)}`).join('<br>')+(fut.length?`<br><br><span style="color:#e9a23b">⚠ ${fut.map(dBR).join(', ')} é data no futuro – confira antes.</span>`:'')+'<br><br>Se o relatório já foi impresso, imprima de novo depois de dividir.',async()=>{
+      try{ const out=[]; for(const g of gs.slice(1)){ const n=await proxNumero(); g.its.forEach(it=>{ if(S.insp[it]&&(S.insp[it].r||'')===k) S.insp[it].r=n; }); out.push(`${n}: ${g.d?dBR(g.d):'(sem data)'} ${g.i.split(' ')[0]}`); save(); }
+        renderRel(); toast(`Relatório ${k} dividido · `+out.join(' · ')); }
+      catch(e){ console.error(e); toast('Não foi possível dividir: '+(e.code||e.message)); } }); });
   document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{ const old=b.dataset.ren;
     const n=prompt(old?`Novo nº para o relatório "${old}":`:'Nº do relatório para as baixas sem número:', old||''); if(n==null) return; const nv=n.trim(); if(!nv) return toast('Informe o número.');
     let c=0; Object.values(S.insp).forEach(v=>{ if((v.r||'')===old){ v.r=nv; c++; } }); save(); renderRel(); toast(`${c} baixa(s) agora no relatório ${nv}.`); });
@@ -3397,7 +3410,29 @@ function openRel(num){
   const semE=rows.filter(([j,v])=>!v.e).length, semTq=rows.filter(([j,v])=>!isMan(j)&&(v.tq==null||v.tq==='')).length;
   $('#mr-sum').innerHTML=`<b>${fmt(rows.length)}</b> junta(s) · <b>${fmt(rows.reduce((a,[j])=>a+(j.qtd||0),0))}</b> parafusos · <b>${Math.ceil(rows.length/REL_PER)}</b> página(s)`+
     (semE?`<br><span class="pill pend">${semE} sem executante</span>`:'')+(semTq?` <span class="pill pend">${semTq} sem torque final</span>`:'');
-  openM('#m-rel');
+  relTqFix(num); openM('#m-rel');
+}
+// preencher torque aplicado que ficou em branco (o inspetor esqueceu de digitar)
+function relTqFix(num){
+  const box=$('#mr-tqfix'), rows=relRows(num).filter(([j,v])=>!isMan(j)&&(v.tq==null||v.tq===''));
+  if(!rows.length){ box.style.display='none'; box.innerHTML=''; return; }
+  const fx=j=>{ const ds=String(j.diam||'').split(' / ').filter(Boolean); const r=ds.length? tqT(j).get(ds[0]) : null; return r; };
+  box.style.display='';
+  box.innerHTML=`<div class="note warn"><b>${rows.length} junta(s) sem torque aplicado.</b> Digite o valor que foi aplicado (N·m) e clique em <b>Salvar torques</b>. O sistema guarda quem preencheu e quando (não sai escrito no relatório).</div>
+    <div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="number" id="tqf-all" placeholder="mesmo valor para todas" style="width:190px"><button class="btn" id="tqf-allb">Aplicar a todas</button></div>
+    <div style="max-height:240px;overflow:auto"><table><thead><tr><th class="nosort">Item</th><th class="nosort">Junção</th><th class="nosort">Parafuso</th><th class="nosort">Faixa</th><th class="nosort">Torque aplicado</th></tr></thead><tbody>
+    ${rows.map(([j,v])=>{ const r=fx(j); return `<tr><td>${j.item}</td><td class="wrap">${esc(j.tagj||j.peca)}</td><td>${esc(j.diam||'')}</td><td>${r?r.min+' a '+r.max:'—'}</td><td><input type="number" class="tqf" data-it="${j.item}" data-min="${r?r.min:''}" data-max="${r?r.max:''}" style="width:110px" placeholder="${r?r.min+'–'+r.max:''}"></td></tr>`; }).join('')}
+    </tbody></table></div><div style="text-align:right;margin-top:8px"><button class="btn primary" id="tqf-save">Salvar torques</button></div>`;
+  $('#tqf-allb').onclick=()=>{ const v=$('#tqf-all').value; if(v==='') return toast('Digite o valor.'); box.querySelectorAll('.tqf').forEach(i=>i.value=v); };
+  $('#tqf-save').onclick=()=>{ const ins=[...box.querySelectorAll('.tqf')].filter(i=>i.value!==''); if(!ins.length) return toast('Nenhum valor digitado.');
+    const fora=ins.filter(i=>i.dataset.min!==''&&(+i.value<+i.dataset.min||+i.value>+i.dataset.max));
+    const go=()=>{ const quem=(window.CLOUD&&CLOUD.user&&(CLOUD.user.nome||CLOUD.user.email))||'escritório', qd=dBR(today());
+      ins.forEach(i=>{ const it=i.dataset.it, v=S.insp[it]; if(!v) return; const q=Number(i.value); v.tq=q;
+        if(i.dataset.min!=='') v.t=(q>=+i.dataset.min&&q<=+i.dataset.max)?'Aprovado':'Reprovado';
+        v.tqx=`preenchido no escritório por ${quem} em ${qd}`; });
+      save(); toast(`${ins.length} torque(s) salvo(s).`); openRel(num); };
+    if(fora.length) return confirmBox('Torque fora da faixa',`${fora.length} valor(es) estão fora da faixa e vão sair como <b>Reprovado</b>. Confirma?`,go);
+    go(); };
 }
 $('#mn-go').onclick=async()=>{ const f=novoSel(); if(!f.length) return; $('#mn-go').disabled=true; $('#mn-go').textContent='Gerando nº…';
   try{ const gs=novoGrupos(f), feitos=[]; let pulou=0;
@@ -3406,11 +3441,11 @@ $('#mn-go').onclick=async()=>{ const f=novoSel(); if(!f.length) return; $('#mn-g
       const livres=g.rows.filter(([it])=>S.insp[it]&&!(S.insp[it].r||''));   // trava: baixa que entrou em outro relatório nesse meio-tempo fica de fora
       pulou+=g.rows.length-livres.length;
       if(!livres.length) continue;
-      livres.forEach(([it])=>{ S.insp[it].r=n; }); feitos.push({n,i:g.i,q:livres.length}); save();
+      livres.forEach(([it])=>{ S.insp[it].r=n; }); feitos.push({n,i:g.i,d:g.d,q:livres.length}); save();
     }
     closeM(); renderRel();
     if(!feitos.length) return toast('Essas baixas já entraram em outro relatório (alguém gerou ao mesmo tempo). Nada foi gerado.');
-    toast(feitos.map(x=>`Relatório nº ${x.n} – ${x.i||'sem inspetor'} (${x.q} junta(s))`).join(' · ')+(pulou?` · ${pulou} baixa(s) já estavam em outro relatório e ficaram de fora`:''));
+    toast(feitos.map(x=>`Relatório nº ${x.n} – ${x.i||'sem inspetor'}${x.d?' · '+dBR(x.d):''} (${x.q} junta(s))`).join(' · ')+(pulou?` · ${pulou} baixa(s) já estavam em outro relatório e ficaram de fora`:''));
     openRel(feitos[0].n); }
   catch(e){ console.error(e); toast('Não foi possível gerar o número: '+(e.code||e.message)+(String(e.code||'').includes('permission')?' (somente administrador gera relatório)':'')); }
   finally{ $('#mn-go').disabled=false; $('#mn-go').textContent='Gerar relatório'; } };
@@ -3747,7 +3782,7 @@ function projMark(){ const vh=document.querySelector('#vhint span'); if(vh){ if(
     vh.innerHTML=vh.dataset.b0+(PROJ==='novo'?' · <b style="color:#A99BFF">roxo</b> = peça nova do reforço · cinza = peça mantida · <b style="color:#F5A04A">laranja</b> = peça do desenho que falta no IFC':' · todas as peças do projeto antigo (IFC antigo), sem reforço'); }
   document.querySelectorAll('#projsw button').forEach(b=>b.classList.toggle('on',b.dataset.p===PROJ)); const t=$('#prog-title'); if(t) t.textContent=PROJ==='novo'?'Progresso – projeto novo (reforço)':'Progresso – projeto antigo'; }
 function projSet(p){ if(p===PROJ) return; PROJ=p; try{ localStorage.setItem('proj_cwa'+CWA.id,p); }catch(e){}
-  projMark(); if(WS.cur&&!projOK(byItem.get(WS.cur))){ WS.cur=null; } WS.inst=null; WS.page=0; wsLocFill(); m3ApplyProj(); if(M3) m3Highlight([]); wsRenderList(); wsConnCard(); wsBaixaCard(); wsProgress();
+  projMark(); if(WS.cur&&!projOK(byItem.get(WS.cur))){ WS.cur=null; } WS.inst=null; WS.page=0; wsLocFill(); m3ApplyProj(); if(M3) m3Highlight([]); if(M3&&WS.statusColors) bxApply(false); wsRenderList(); wsConnCard(); wsBaixaCard(); wsProgress();
   toast(p==='novo'?'Projeto novo: só o IFC novo no 3D e só as juntas de reforço na lista.':'Projeto antigo: só o IFC antigo no 3D e só as juntas do projeto antigo na lista.'); }
 function m3ApplyProj(){ if(!M3||!PROJ) return;
   if(!M3.OA){ M3.OA=new Set(M3.meta.onlyA||[]); M3.ON=new Set(M3.meta.onlyN||[]); }
@@ -3989,8 +4024,9 @@ function m3Build(meta,P,L,BP,BD){
   // vínculos linha <-> instância
   J.forEach(j=>{ const set=new Set(); (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[2].forEach(a=>set.add(a)); }); rowInst.set(j.item,set); new Set([...set].map(a=>REP.get(a))).forEach(a=>{ if(!instRows.has(a)) instRows.set(a,[]); instRows.get(a).push(j.item); });
     // peça da baixa = 1º TAG da junção padronizada; procura essa marca entre as peças da própria conexão
-    const tk=String(j.tagj||'').split(' / ').find(t=>/\b1[12]\d\d[A-Z]\b/.test(t)); const mk=tk&&tk===String(j.tagj).split(' / ')[0]? tk.match(/\b1[12]\d\d[A-Z]\b/)[0] : null;
-    if(mk){ const cand=[...set].filter(a=>instName[a]===mk); let a=cand[0];
+    const nmN=x=>String(x||'').replace(/^IFC\s+/,'').replace(/\?$/,'').split(' (')[0].split(' ou ')[0].trim();
+    const mk=nmN(String(j.tagj||j.peca||'').split(' / ')[0]) || null;
+    if(mk){ const cand=[...set].filter(a=>nmN(instName[a])===mk); let a=cand[0];
       if(cand.length>1){ // mais de uma peça com a mesma marca na conexão: fica com a que está mais perto dos parafusos da junta
         let x=0,y=0,z=0,n=0; (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[0].forEach(bi=>{ x+=bolts[bi*3]; y+=bolts[bi*3+1]; z+=bolts[bi*3+2]; n++; }); });
         if(n){ x/=n; y/=n; z/=n; const dB=b=>Math.hypot(Math.max(b[0]-x,0,x-b[3]),Math.max(b[1]-y,0,y-b[4]),Math.max(b[2]-z,0,z-b[5])); a=cand.reduce((m,c)=>dB(ib.get(c))<dB(ib.get(m))?c:m,cand[0]); } }
@@ -4092,10 +4128,10 @@ function bxToggle(force){
 }
 function bxApply(fit){
   if(!M3) return; bxFillSelects();
-  const rows=bxRows(), showP=$('#bxf-pend').checked, pend=showP? J.filter(j=>!S.insp[j.item]&&!isSub(j)) : [], subRows=J.filter(isSub);
+  const JP=J.filter(projOK), rows=bxRows().filter(projOK), showP=$('#bxf-pend').checked, pend=showP? JP.filter(j=>!S.insp[j.item]&&!isSub(j)) : [], subRows=JP.filter(isSub);
   BX.rows=rows; BX.instSt=new Map();
   // pinta só a peça da baixa (ocorrência exata); apoios, talas e peças repetidas sem baixa ficam na cor normal
-  const neRows=J.filter(j=>NE[j.item]&&!S.insp[j.item]);
+  const neRows=JP.filter(j=>NE[j.item]&&!S.insp[j.item]);
   pend.forEach(j=>{ if(NE[j.item]) return; const a=mainInst.get(j.item); if(a!=null && !BX.instSt.has(a)) BX.instSt.set(a,isRef(j)?'rf':'pd'); });
   neRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'ne'); });
   subRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'sub'); });
@@ -4105,7 +4141,7 @@ function bxApply(fit){
   const put=(j,col)=>{ let ok=false; (j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(!c) return; c[0].forEach(bi=>{ ok=true; if(n>=MKN||usado.has(bi)) return; usado.add(bi); m4.makeTranslation(B[bi*3],B[bi*3+1],B[bi*3+2]); mk.setMatrixAt(n,m4); mk.setColorAt(n,col); M3.mkItems[n]=j.item; n++; }); }); return ok; };
   const cP=new T.Color(0x9B7BFF), cR=new T.Color(0xFF4D4D); rows.forEach(j=>{ if(isSub(j)) return; if(!put(j,cG)) sem++; }); pend.forEach(j=>{ if(!NE[j.item]) put(j,isRef(j)?cP:cO); }); subRows.forEach(j=>put(j,cR)); const cB=new T.Color(0x4F9BFF); neRows.forEach(j=>put(j,cB));
   mk.count=n; mk.instanceMatrix.needsUpdate=true; if(mk.instanceColor) mk.instanceColor.needsUpdate=true;
-  $('#bxn-ok').textContent=fmt(rows.length); $('#bxn-pd').textContent=fmt(J.filter(j=>!S.insp[j.item]&&!NE[j.item]&&!isSub(j)).length);
+  $('#bxn-ok').textContent=fmt(rows.length); $('#bxn-pd').textContent=fmt(JP.filter(j=>!S.insp[j.item]&&!NE[j.item]&&!isSub(j)).length);
   const bolts=rows.reduce((a,j)=>a+(j.qtd||0),0);
   $('#bxn-info').innerHTML = rows.length? `${fmt(bolts)} parafusos nas ligações baixadas do filtro.${sem?`<br>${fmt(sem)} baixa(s) sem vínculo no 3D (não aparecem no modelo).`:''}<br>Clique num parafuso verde para abrir a conexão.` : (Object.keys(S.insp).length? 'Nenhuma baixa com esses filtros.' : 'Nenhuma baixa registrada ainda. Dê baixa numa conexão e ela aparece aqui em verde.');
   document.querySelectorAll('#vlegend .lp').forEach(e=>e.style.display=showP?'':'none');
@@ -4541,7 +4577,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.04-1201'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.07-1314'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
