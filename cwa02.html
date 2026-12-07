@@ -3364,14 +3364,24 @@ function renderRel(){
     its.forEach(it=>delete S.insp[it]); save(); renderRel(); updBadge&&updBadge(); toast(`Relatório ${nome} apagado: ${its.length} baixa(s) desfeita(s).`); });
   document.querySelectorAll('[data-split]').forEach(b=>b.onclick=()=>{ const k=b.dataset.split;
     const its=Object.entries(S.insp).filter(([it,v])=>(v.r||'')===k&&byItem.get(+it));
-    // grupos = inspetor + data (nunca junta baixas de inspetores diferentes, mesmo no mesmo dia); ordem: data, depois inspetor
-    const gm=new Map(); its.forEach(([it,v])=>{ const key=(v.d||'')+'|'+(v.i||''); if(!gm.has(key)) gm.set(key,{d:v.d||'',i:v.i||'',its:[]}); gm.get(key).its.push(it); });
-    const gs=[...gm.values()].sort((x,y)=>x.d.localeCompare(y.d)||x.i.localeCompare(y.i,'pt-BR')); if(gs.length<2) return;
-    const fut=[...new Set(gs.filter(g=>g.d&&g.d>today()).map(g=>g.d))], lab=g=>`${g.d?dBR(g.d):'(sem data)'} · ${esc(g.i||'(sem inspetor)')} – ${g.its.length} junta(s)`;
-    confirmBox('Dividir relatório',`O relatório <b>${esc(relNumTxt(k))}</b> vai virar <b>${gs.length} relatórios</b>, um por <b>inspetor e data</b>, em sequência:<br>· <b>${esc(k)}</b>: ${lab(gs[0])}<br>`+gs.slice(1).map(g=>`· próximo nº: ${lab(g)}`).join('<br>')+(fut.length?`<br><br><span style="color:#e9a23b">⚠ ${fut.map(dBR).join(', ')} é data no futuro – confira antes.</span>`:'')+'<br><br>Se o relatório já foi impresso, imprima de novo depois de dividir.',async()=>{
-      try{ const out=[]; for(const g of gs.slice(1)){ const n=await proxNumero(); g.its.forEach(it=>{ if(S.insp[it]&&(S.insp[it].r||'')===k) S.insp[it].r=n; }); out.push(`${n}: ${g.d?dBR(g.d):'(sem data)'} ${g.i.split(' ')[0]}`); save(); }
-        renderRel(); toast(`Relatório ${k} dividido · `+out.join(' · ')); }
-      catch(e){ console.error(e); toast('Não foi possível dividir: '+(e.code||e.message)); } }); });
+    // nunca junta inspetores diferentes; o usuário escolhe qual grupo fica com o nº atual e se separa também por data
+    const mk=mode=>{ const gm=new Map(); its.forEach(([it,v])=>{ const key=(v.i||'')+(mode==='d'?'|'+(v.d||''):''); if(!gm.has(key)) gm.set(key,{key,i:v.i||'',ds:new Set(),its:[]}); const g=gm.get(key); g.its.push(it); if(v.d) g.ds.add(v.d); });
+      return [...gm.values()].map(g=>({...g,d:[...g.ds].sort()[0]||''})).sort((x,y)=>x.d.localeCompare(y.d)||x.i.localeCompare(y.i,'pt-BR')); };
+    const lab=g=>{ const ds=[...g.ds].sort(); return `${esc(g.i||'(sem inspetor)')} · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1]):(ds[0]?dBR(ds[0]):'(sem data)')} – ${g.its.length} junta(s)`; };
+    if(mk('d').length<2) return toast('Este relatório tem um inspetor e uma data só.');
+    confirmBox('Dividir relatório',`<div class="note">Relatório <b>${esc(relNumTxt(k))}</b>. Baixas de inspetores diferentes nunca ficam juntas.</div>
+      <label class="f">Separar por<select id="sp-mode"><option value="d">Inspetor e data (um relatório por dia de cada inspetor)</option><option value="i">Só por inspetor (cada inspetor num relatório, com todas as datas dele)</option></select></label>
+      <label class="f">Fica com o nº ${esc(k)}<select id="sp-keep"></select></label><div id="sp-prev" class="muted" style="font-size:12.5px;margin-top:6px"></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Os outros grupos pegam os próximos números da sequência, em ordem de data. Se o relatório já foi impresso, imprima de novo depois.</div>`,async()=>{
+        const gs=mk($('#sp-mode').value), keep=$('#sp-keep').value, rest=gs.filter(g=>g.key!==keep);
+        try{ const out=[]; for(const g of rest){ const n=await proxNumero(); g.its.forEach(it=>{ if(S.insp[it]&&(S.insp[it].r||'')===k) S.insp[it].r=n; }); out.push(`${n}: ${g.i.split(' ')[0]}${g.d?' '+dBR(g.d):''}`); save(); }
+          renderRel(); toast(`Relatório ${k} dividido · ${k} ficou com ${(gs.find(g=>g.key===keep)||{}).i||''} · `+out.join(' · ')); }
+        catch(e){ console.error(e); toast('Não foi possível dividir: '+(e.code||e.message)); } });
+    const fill=()=>{ const gs=mk($('#sp-mode').value), cur=$('#sp-keep').value; $('#sp-keep').innerHTML=gs.map(g=>`<option value="${esc(g.key)}">${lab(g)}</option>`).join('');
+      if(gs.some(g=>g.key===cur)) $('#sp-keep').value=cur; const kp=$('#sp-keep').value;
+      const fut=[...new Set(its.map(([i,v])=>v.d).filter(d=>d&&d>today()))];
+      $('#sp-prev').innerHTML=`Vai ficar: <b>${esc(k)}</b> = ${lab(gs.find(g=>g.key===kp))}<br>`+gs.filter(g=>g.key!==kp).map((g,n)=>`próximo nº ${n+1}: ${lab(g)}`).join('<br>')+(fut.length?`<br><span style="color:#e9a23b">⚠ ${fut.map(dBR).join(', ')} é data no futuro – confira.</span>`:''); };
+    $('#sp-mode').onchange=fill; $('#sp-keep').onchange=fill; fill(); });
   document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{ const old=b.dataset.ren;
     const n=prompt(old?`Novo nº para o relatório "${old}":`:'Nº do relatório para as baixas sem número:', old||''); if(n==null) return; const nv=n.trim(); if(!nv) return toast('Informe o número.');
     let c=0; Object.values(S.insp).forEach(v=>{ if((v.r||'')===old){ v.r=nv; c++; } }); save(); renderRel(); toast(`${c} baixa(s) agora no relatório ${nv}.`); });
@@ -4577,7 +4587,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.07-1314'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.07-1351'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
