@@ -3786,7 +3786,7 @@ const rowInst = new Map();   // item -> Set(inst)
 const instRows = new Map();  // inst -> [items]
 const mainInst = new Map();  // item -> inst da PEÇA DA BAIXA (só a ocorrência exata daquela junta)
 const mainRows = new Map();  // inst -> [items em que ela é a peça da baixa]
-window.__mainInst=mainInst;
+window.__mainInst=mainInst; window.__dbg=()=>({J,instRows,mainRows,mainInst,byItem,projOK,rowInst,M3});
 let M3 = null;               // modelo 3D carregado
 
 function wsInitLists(){
@@ -4072,7 +4072,10 @@ function m3Build(meta,P,L,BP,BD){
     // peça da baixa = 1º TAG da junção padronizada; procura essa marca entre as peças da própria conexão
     const nmN=x=>String(x||'').replace(/^IFC\s+/,'').replace(/\?$/,'').split(' (')[0].split(' ou ')[0].trim();
     const mk=nmN(String(j.tagj||j.peca||'').split(' / ')[0]) || null;
-    if(mk){ const cand=[...set].filter(a=>nmN(instName[a])===mk); let a=cand[0];
+    let cand=mk?[...set].filter(a=>nmN(instName[a])===mk):[];
+    // 1º TAG não é uma marca do modelo (ex.: "Suporte da monovia 1198A (TAG não indicado)", "Estrutura"): usa a 1ª marca do TAG que existe na conexão
+    if(!cand.length){ const toks=(String(j.peca||'')+' '+String(j.tagj||'')).match(/\b\d{4}[A-Z]{1,2}\b/g)||[]; for(const t of toks){ cand=[...set].filter(a=>nmN(instName[a])===t); if(cand.length) break; } }
+    if(cand.length){ let a=cand[0];
       if(cand.length>1){ // mais de uma peça com a mesma marca na conexão: fica com a que está mais perto dos parafusos da junta
         let x=0,y=0,z=0,n=0; (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[0].forEach(bi=>{ x+=bolts[bi*3]; y+=bolts[bi*3+1]; z+=bolts[bi*3+2]; n++; }); });
         if(n){ x/=n; y/=n; z/=n; const dB=b=>Math.hypot(Math.max(b[0]-x,0,x-b[3]),Math.max(b[1]-y,0,y-b[4]),Math.max(b[2]-z,0,z-b[5])); a=cand.reduce((m,c)=>dB(ib.get(c))<dB(ib.get(m))?c:m,cand[0]); } }
@@ -4144,7 +4147,7 @@ function m3Recolor(){
   }
 }
 // ---------- modo VER BAIXAS ----------
-const BX={instSt:new Map(),rows:[],pend:[]};
+const BX={instSt:new Map(),rows:[],pend:[]}; window.__BX=BX;
 function bxInit(){
   ['#bxf-rel','#bxf-insp','#bxf-de','#bxf-ate','#bxf-pend'].forEach(s=>$(s).addEventListener('input',()=>bxApply(false)));
   $('#bx-close').onclick=()=>bxToggle(false);
@@ -4182,6 +4185,8 @@ function bxApply(fit){
   neRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'ne'); });
   subRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'sub'); });
   rows.forEach(j=>{ if(isSub(j)) return; const a=mainInst.get(j.item); if(a==null) return; const falta=(mainRows.get(a)||[]).some(i=>!S.insp[i]); BX.instSt.set(a, falta?'pc':'ok'); });
+  // peça que nunca é a "peça da baixa" de nenhuma junta (só aparece como peça ligada, ex.: viga apoiada nas duas pontas): pinta pelas juntas em que ela entra
+  { const RS=new Set(rows.map(j=>j.item)); instRows.forEach((its,a)=>{ if(mainRows.has(a)||BX.instSt.has(a)) return; const R=its.map(i=>byItem.get(i)).filter(j=>j&&projOK(j)&&!isSub(j)); if(!R.some(j=>RS.has(j.item))) return; BX.instSt.set(a, R.every(j=>S.insp[j.item])?'ok':'pc'); }); }
   const T=M3.T, mk=M3.mk, m4=new T.Matrix4(), cG=new T.Color(0x1FD86A), cO=new T.Color(0xF5B342); let n=0; M3.mkItems=[]; let sem=0;
   const MKN=mk.instanceMatrix.count, B=M3.bolts, usado=new Set();
   const put=(j,col)=>{ let ok=false; (j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(!c) return; c[0].forEach(bi=>{ ok=true; if(n>=MKN||usado.has(bi)) return; usado.add(bi); m4.makeTranslation(B[bi*3],B[bi*3+1],B[bi*3+2]); mk.setMatrixAt(n,m4); mk.setColorAt(n,col); M3.mkItems[n]=j.item; n++; }); }); return ok; };
@@ -4623,7 +4628,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.07-1428'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.07-1442'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
