@@ -545,6 +545,7 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 #menutg{flex:0 0 auto}
 @media (max-width:1150px){.ws{grid-template-rows:auto}.wsright{position:static;max-height:none;overflow:visible;grid-row:auto !important}}
 @media (max-width:760px){.app.menuopen aside{display:flex;position:fixed;left:0;top:0;bottom:0;width:240px;z-index:50;overflow:auto}}
+#r-list td{vertical-align:middle}
 </style>
 </head>
 <body>
@@ -3369,10 +3370,14 @@ async function proxNumero(){
   if(window.CLOUD&&CLOUD.user&&CLOUD.nextRel) return await CLOUD.nextRel(mx);
   S.relSeq=Math.max(S.relSeq||0,mx)+1; return String(S.relSeq).padStart(4,'0');
 }
+// mesma pessoa escrita de dois jeitos ("Daniel Almeida" e "Daniel Henrique de Almeida"): mostra só o nome completo
+function nmUniq(list){ const tk=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\./g,' ').split(/\s+/).filter(w=>w&&!['de','da','do','dos','das','e'].includes(w));
+  const L=[...new Set([...list].map(x=>String(x||'').trim()).filter(Boolean))];
+  return L.filter(a=>{ const A=tk(a); return !L.some(b=>{ if(b===a) return false; const B=tk(b); return B.length>A.length && A[0]===B[0] && A.every(w=>B.some(x=>x===w||(w.length===1&&x.startsWith(w)))); }); }); }
 function renderRel(){
   renderRelNew();
   const arr=relGroups().filter(g=>g.k);
-  $('#r-list').innerHTML = arr.length? `<table><thead><tr><th class="nosort">Nº relatório</th><th class="nosort c">Ligações</th><th class="nosort c">Parafusos</th><th class="nosort c">Páginas</th><th class="nosort">Data(s)</th><th class="nosort">Inspetor(es)</th><th class="nosort">Executante(s)</th><th class="nosort">Torquímetro(s) – nº · escala · certificado</th><th class="nosort"></th></tr></thead><tbody>${arr.map(g=>`<tr><td class="tag">${g.k?esc(relNumTxt(g.k)):'<span class="muted">(sem nº de relatório)</span>'}</td><td class="c">${fmt(g.items.length)}</td><td class="c">${fmt(g.b)}</td><td class="c">${Math.ceil(g.items.length/REL_PER)}</td><td>${[...g.dates].sort().map(dBR).join(', ')}</td><td>${esc([...g.insp].join(', '))}</td><td>${g.exe.size?esc([...g.exe].join(', ')):'<span class="pill pend">não informado</span>'}</td><td>${[...g.tms].map(n=>{const t=tmBy(n); return esc(n)+(t?' · '+escTxt(t)+' · cert. '+esc(t.cert):'');}).join('<br>')}</td><td>${g.k?`<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="${esc(g.k)}" title="Apagar este relatório e desfazer as baixas dele">Apagar</button><button class="btn" data-ren="${esc(g.k)}" title="Trocar o nº deste relatório">Renomear</button>${(g.dates.size>1||g.insp.size>1)?`<button class="btn" data-split="${esc(g.k)}" title="Um relatório para cada inspetor e data">Dividir por inspetor/data</button>`:''}<button class="btn primary" data-rel="${esc(g.k)}">Gerar relatório</button></div>`:'<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="">Apagar</button><button class="btn primary" data-ren="">Definir nº do relatório</button></div>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nenhum relatório gerado ainda.</div>';
+  $('#r-list').innerHTML = arr.length? `<table><thead><tr><th class="nosort">Nº relatório</th><th class="nosort c">Ligações</th><th class="nosort c">Parafusos</th><th class="nosort c">Páginas</th><th class="nosort">Data(s)</th><th class="nosort">Inspetor(es)</th><th class="nosort">Executante(s)</th><th class="nosort">Torquímetro(s) – nº · escala · certificado</th><th class="nosort"></th></tr></thead><tbody>${arr.map(g=>`<tr><td class="tag" style="white-space:nowrap">${g.k?esc(relNumTxt(g.k)):'<span class="muted">(sem nº de relatório)</span>'}</td><td class="c">${fmt(g.items.length)}</td><td class="c">${fmt(g.b)}</td><td class="c">${Math.ceil(g.items.length/REL_PER)}</td><td style="white-space:nowrap">${[...g.dates].sort().map(dBR).join('<br>')}</td><td style="min-width:170px">${nmUniq(g.insp).map(esc).join('<br>')}</td><td style="min-width:170px">${g.exe.size?nmUniq(g.exe).map(esc).join('<br>'):'<span class="pill pend">não informado</span>'}</td><td>${[...g.tms].map(n=>{const t=tmBy(n); return esc(n)+(t?' · '+escTxt(t)+' · cert. '+esc(t.cert):'');}).join('<br>')}</td><td>${g.k?`<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="${esc(g.k)}" title="Apagar este relatório e desfazer as baixas dele">Apagar</button><button class="btn" data-ren="${esc(g.k)}" title="Trocar o nº deste relatório">Renomear</button>${(g.dates.size>1||g.insp.size>1)?`<button class="btn" data-split="${esc(g.k)}" title="Um relatório para cada inspetor e data">Dividir por inspetor/data</button>`:''}<button class="btn primary" data-rel="${esc(g.k)}">Gerar relatório</button></div>`:'<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn danger" data-del="">Apagar</button><button class="btn primary" data-ren="">Definir nº do relatório</button></div>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nenhum relatório gerado ainda.</div>';
   document.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>openRel(b.dataset.rel));
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const k=b.dataset.del, nome=k||'(sem nº de relatório)';
     const its=Object.entries(S.insp).filter(([it,v])=>(v.r||'')===k).map(([it])=>it); if(!its.length) return;
@@ -4628,7 +4633,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.07-1442'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.07-1513'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
