@@ -217,7 +217,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc)!important;box-sh
 <div class="sheet-bg" id="sbg"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
-<script>window.CWA={"id": "02", "suf": "_cwa02", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "01", "nome": "Tanque de Polpa", "office": "cwa01.html", "campo": "campo01.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "10", "nome": "Pipe Rack Trecho 5", "office": "cwa10.html", "campo": "campo10.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';
+<script>window.CWA={"id": "02", "suf": "_cwa02", "list": [{"id": "12", "nome": "Pipe Rack Trecho 1", "office": "index.html", "campo": "campo.html"}, {"id": "01", "nome": "Tanque de Polpa", "office": "cwa01.html", "campo": "campo01.html"}, {"id": "02", "nome": "Pipe Rack Trecho 6", "office": "cwa02.html", "campo": "campo02.html"}, {"id": "06", "nome": "2ª Classificação – Remoagem", "office": "cwa06.html", "campo": "campo06.html"}, {"id": "10", "nome": "Pipe Rack Trecho 5", "office": "cwa10.html", "campo": "campo10.html"}, {"id": "26", "nome": "Pipe Rack Trecho 2", "office": "cwa26.html", "campo": "campo26.html"}]};window.CWA_SUF=window.CWA.suf||'';
 (function(){ try{ const want=localStorage.getItem('cwa_campo'); const here=(location.pathname.split('/').pop()||'campo.html');
   if(want && want!==here && CWA.list.some(c=>c.campo===want) && !/[?&]cwa=fixo/.test(location.search)) location.replace(want); }catch(e){} })();
 function cwaSel(cls){ return `<select class="${cls||'cwasel'}" onchange="cwaGo(this.value)">${CWA.list.map(c=>`<option value="${c.campo}" ${c.id===CWA.id?'selected':''}>CWA ${c.id} · ${c.nome}</option>`).join('')}</select>`; }
@@ -239,16 +239,16 @@ const TORQUE=[["½\"","½\"-13UNC",98,116,10,12],
  ["1⅜\"","1.3/8\"-6UNC",2335,2370,238,242],
  ["1½\"","1.1/2\"-6UNC",3040,3090,310,315]]
 ;
-const TORQUE2=[["½\"","½\"-13UNC",95,116,9,12],
- ["⅝\"","5/8\"-11UNC",200,255,21,26],
- ["¾\"","¾\"-10UNC",375,410,38,42],
+const TORQUE2=[["½\"","½\"-13UNC",98,116,10,12],
+ ["⅝\"","5/8\"-11UNC",215,255,22,26],
+ ["¾\"","¾\"-10UNC",400,430,40,44],
  ["⅞\"","7/8\"-9UNC",745,785,76,80],
- ["1\"","1\"-8UNC",1060,1120,108,115],
- ["1⅛\"","1.1/8\"-7UNC",1225,1275,125,130],
- ["1¼\"","1.1/4\"-7UNC",1960,2060,200,210],
- ["1⅜\"","1.3/8\"-6UNC",2310,2370,235,242],
- ["1½\"","1.1/2\"-6UNC",3020,3090,308,315]]
-;  // tabela do projeto novo (SD-00017) – só juntas de reforço
+ ["1\"","1\"-8UNC",1080,1120,110,115],
+ ["1⅛\"","1.1/8\"-7UNC",1255,1275,128,130],
+ ["1¼\"","1.1/4\"-7UNC",2010,2060,205,210],
+ ["1⅜\"","1.3/8\"-6UNC",2335,2370,238,242],
+ ["1½\"","1.1/2\"-6UNC",3040,3090,310,315]]
+;  // reforço usa a mesma tabela do projeto antigo (CTE)
 const TM_BASE=[
 [
 "A001.265",
@@ -822,7 +822,7 @@ function renderJ(){ $('#sheet').dataset.mode='j';
       <div>Local</div><div>El. ${esc(j.elev)} · Fila ${esc(j.fila)} · Eixo ${esc(j.eixo)}</div><div>Desenho</div><div>${esc(j.des)}<br><span style="color:var(--muted)">${esc(j.vista)}</span></div>
       <div>Ligação</div><div>${esc(j.tipo)}</div>${j.spec?`<div>Especif.</div><div>${esc(j.spec)}</div>`:''}${j.obs?`<div>Obs.</div><div>${esc(j.obs)}</div>`:''}</div>`;
   head+=cfHTML(j);
-  if(isRef(j)) head+=`<div class="note" style="border-color:rgba(155,123,255,.5);color:#C4B2FF"><b>Reforço – projeto novo (IFC SD-00016 rev.1).</b> Torque pela tabela do desenho novo SD-00017.${j.nt?' TAG ainda provisório: confirme pelo lápis de correção.':''}</div>`;
+  if(isRef(j)) head+=`<div class="note" style="border-color:rgba(155,123,255,.5);color:#C4B2FF"><b>Reforço – projeto novo (IFC SD-00016 rev.1).</b> Torque pela mesma tabela do projeto antigo (CTE).${j.nt?' TAG ainda provisório: confirme pelo lápis de correção.':''}</div>`;
   if(j.sub===2) head+='<div class="note" style="border-color:rgba(245,179,66,.55);color:#F5B342"><b>Atenção:</b> parte dos parafusos desta junta mudou no projeto novo. Confira no desenho novo antes da baixa.</div>';
   if(isSub(j)){
     $('#sheet').innerHTML=head+`<div class="subbox">${SUBI}<b>${v?'Montada pelo projeto antigo – substituída no projeto novo':'Não vai mais ser montada'}</b><br>Esta ligação não existe mais no projeto novo (IFC SD-00016 rev.1). As peças foram trocadas ou a ligação foi refeita.${v?`<br><br>Baixa registrada em ${dBR(v.d)} por <b>${esc(v.i)}</b>${v.r?' · rel. '+esc(v.r):''}. A baixa fica guardada até a peça ser removida em campo e o reforço novo ser colocado.`:''}</div>
@@ -1147,7 +1147,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.04-1201'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.07-1314'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
