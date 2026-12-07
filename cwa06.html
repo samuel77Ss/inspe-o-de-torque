@@ -914,6 +914,14 @@ window.PFX&&window.PFX.dim(true);</script>
   </div>
   <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn danger" id="un-go">Desfazer</button></div>
 </div>
+<div class="modal" id="m-nome" style="width:min(560px,96vw)">
+  <div class="hd"><h3>Corrigir nome de inspetor</h3><button class="x" data-close>×</button></div>
+  <div class="bd"><div class="note" style="margin-bottom:10px">Troca o nome em <b>todas as baixas desta CWA (<span id="nm-cwa"></span>)</b> – campo Inspetor e Executante. Use quando a mesma pessoa aparece com dois nomes (ex.: "Daniel Almeida" e "Daniel Henrique de Almeida"). Faça em cada CWA.</div>
+    <label class="f">Nome errado<select id="nm-de"></select></label>
+    <label class="f">Nome certo (completo)<input type="text" id="nm-para" list="nm-list"><datalist id="nm-list"></datalist></label>
+    <div id="nm-sum" class="note" style="margin-top:10px"></div></div>
+  <div class="ft"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="nm-go">Trocar nome</button></div>
+</div>
 <div class="modal" id="m-movb" style="width:min(980px,96vw)">
   <div class="hd"><h3>Baixas que podem estar no item errado</h3><button class="x" data-close>×</button></div>
   <div class="bd"><div class="note warn" style="margin-bottom:10px">Estas baixas estão em ligações que a varredura corrigiu: ligações que estavam com o <b>desenho ou a vista errados</b> (a mesma peça existe no desenho antigo, então o aperto pode ter sido feito lá) ou ligações <b>repetidas</b>, que saíram da lista (a baixa tem que passar para o item que ficou). Para cada uma, escolha: <b>Mover</b> a baixa para o item do desenho antigo, ou <b>Manter</b> se o aperto foi mesmo no local indicado.  Nada é alterado sem você clicar.</div><div id="movb-list"></div></div>
@@ -3216,6 +3224,16 @@ function unNames(){ const n=new Set(); Object.values(S.insp).forEach(v=>{ if(v.i
 function unSel(nm){ return { bx:Object.entries(S.insp).filter(([it,v])=>v.i===nm).map(([it])=>it),
   cr:Object.entries(CORR||{}).filter(([it,c])=>(c.nome||c.por)===nm).map(([it])=>it),
   ne:Object.entries((typeof NE!=='undefined'&&NE)||{}).filter(([it,c])=>c&&(c.nome||c.por)===nm).map(([it])=>it) }; }
+function nmNames(){ const n=new Map(); Object.values(S.insp).forEach(v=>{ [v.i,v.e].forEach(x=>{ x=(x||'').trim(); if(x) n.set(x,(n.get(x)||0)+1); }); }); return [...n.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')); }
+function nmOpen(){ const L=nmNames(); $('#nm-cwa').textContent=CWA.id;
+  $('#nm-de').innerHTML=L.map(([x,q])=>`<option value="${esc(x)}">${esc(x)} (${q})</option>`).join('');
+  $('#nm-list').innerHTML=L.map(([x])=>`<option value="${esc(x)}">`).join('');
+  const upd=()=>{ const de=$('#nm-de').value, pa=$('#nm-para').value.trim(); const n=Object.values(S.insp).filter(v=>(v.i||'').trim()===de||(v.e||'').trim()===de).length;
+    $('#nm-sum').innerHTML=de?`<b>${n}</b> baixa(s) com "${esc(de)}"`+(pa?` vão passar para "<b>${esc(pa)}</b>".`:'.'):''; };
+  $('#nm-de').onchange=upd; $('#nm-para').oninput=upd; $('#nm-para').value=''; upd(); openM('#m-nome'); }
+$('#nm-go').onclick=()=>{ const de=$('#nm-de').value, pa=$('#nm-para').value.trim(); if(!de||!pa) return toast('Escolha o nome errado e digite o nome certo.'); if(de===pa) return toast('Os dois nomes são iguais.');
+  let n=0; Object.values(S.insp).forEach(v=>{ let ch=false; if((v.i||'').trim()===de){ v.i=pa; ch=true; } if((v.e||'').trim()===de){ v.e=pa; ch=true; } if(ch) n++; });
+  save(); closeM(); renderRel(); toast(`${n} baixa(s) agora com o nome "${pa}".`); };
 function unOpen(){ const L=unNames(); $('#un-cwa').textContent=CWA.id;
   $('#un-insp').innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('')||'<option value="">(ninguém lançou nada)</option>';
   const upd=()=>{ const nm=$('#un-insp').value, x=unSel(nm), rel=[...new Set(x.bx.map(it=>S.insp[it].r).filter(Boolean))];
@@ -3323,8 +3341,9 @@ function renderRelNew(){
   const card=([nm,rows])=>{ const b=rows.reduce((a,[it])=>a+(byItem.get(+it).qtd||0),0), ds=[...new Set(rows.map(([i,v])=>v.d).filter(Boolean))].sort();
     return `<div class="relnew" style="margin-bottom:10px"><div><div style="font-weight:700;font-size:15px">${esc(nm||'(sem inspetor)')}</div><div class="muted" style="font-size:12.5px"><b>${fmt(rows.length)}</b> junta(s) · ${fmt(b)} parafusos${ds.length?` · ${ds.length>1?dBR(ds[0])+' a '+dBR(ds[ds.length-1])+` (<b>${ds.length} datas</b> → ${ds.length} relatórios)`:dBR(ds[0])}`:''}${ds.some(d=>d>today())?' · <span style="color:#e9a23b">⚠ tem data no futuro</span>':''}</div></div>
       <div style="flex:1"></div><button class="btn danger" data-delinsp="${esc(nm)}" style="margin-right:8px">Apagar</button><button class="btn primary big" data-novo="${esc(nm)}">Gerar relatório – ${esc((nm||'sem inspetor').split(' ')[0])}</button></div>`; };
-  $('#r-new').innerHTML=`<h3>Baixas aguardando relatório – por inspetor</h3>${gs.length?gs.map(card).join(''):'<div class="relnew"><span class="muted">Nenhuma baixa pendente de relatório.</span></div>'}`;
+  $('#r-new').innerHTML=`<h3 style="display:flex;align-items:center;gap:10px">Baixas aguardando relatório – por inspetor<span style="flex:1"></span>${(!window.CLOUD||CLOUD.mode==='demo'||CLOUD.isAdmin)?'<button class="btn" id="nm-open" style="font-size:12px">Corrigir nome de inspetor</button>':''}</h3>${gs.length?gs.map(card).join(''):'<div class="relnew"><span class="muted">Nenhuma baixa pendente de relatório.</span></div>'}`;
   document.querySelectorAll('[data-novo]').forEach(b=>b.onclick=()=>openNovo(b.dataset.novo));
+  { const bo=$('#nm-open'); if(bo) bo.onclick=nmOpen; }
   document.querySelectorAll('[data-delinsp]').forEach(b=>b.onclick=()=>{ const nm=b.dataset.delinsp; const its=semRel().filter(([it,v])=>(v.i||'')===nm).map(([it])=>it); if(!its.length) return;
     const bolts=its.reduce((a,it)=>a+((byItem.get(+it)||{}).qtd||0),0);
     if(!confirm(`APAGAR as baixas sem relatório de ${nm||'(sem inspetor)'}?\n\nIsso desfaz ${its.length} baixa(s) (${bolts} parafusos): as juntas voltam para PENDENTE, no escritório e no celular.\nAs baixas dos outros inspetores não são mexidas.\n\nDeseja continuar?`)) return;
@@ -3380,7 +3399,12 @@ function renderRel(){
     const fill=()=>{ const gs=mk($('#sp-mode').value), cur=$('#sp-keep').value; $('#sp-keep').innerHTML=gs.map(g=>`<option value="${esc(g.key)}">${lab(g)}</option>`).join('');
       if(gs.some(g=>g.key===cur)) $('#sp-keep').value=cur; const kp=$('#sp-keep').value;
       const fut=[...new Set(its.map(([i,v])=>v.d).filter(d=>d&&d>today()))];
-      $('#sp-prev').innerHTML=`Vai ficar: <b>${esc(k)}</b> = ${lab(gs.find(g=>g.key===kp))}<br>`+gs.filter(g=>g.key!==kp).map((g,n)=>`próximo nº ${n+1}: ${lab(g)}`).join('<br>')+(fut.length?`<br><span style="color:#e9a23b">⚠ ${fut.map(dBR).join(', ')} é data no futuro – confira.</span>`:''); };
+      const xtra=g=> g.its.length<=5? ` <span class="muted">(item ${g.its.join(', ')})</span> <a href="#" data-spdel="${esc(g.key)}" style="color:#ff7b7b">apagar esta(s) baixa(s)</a>` : '';
+      $('#sp-prev').innerHTML=`Vai ficar: <b>${esc(k)}</b> = ${lab(gs.find(g=>g.key===kp))}${xtra(gs.find(g=>g.key===kp))}<br>`+gs.filter(g=>g.key!==kp).map((g,n)=>`próximo nº ${n+1}: ${lab(g)}${xtra(g)}`).join('<br>')+(fut.length?`<br><span style="color:#e9a23b">⚠ ${fut.map(dBR).join(', ')} é data no futuro – confira.</span>`:'');
+      $('#sp-prev').querySelectorAll('[data-spdel]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const g=mk($('#sp-mode').value).find(x=>x.key===a.dataset.spdel); if(!g) return;
+        if(!confirm(`Apagar ${g.its.length} baixa(s) de ${g.i} em ${g.d?dBR(g.d):'(sem data)'} (item ${g.its.join(', ')})?\nA(s) junta(s) voltam para PENDENTE (use quando a baixa foi refeita com outra data).`)) return;
+        g.its.forEach(it=>{ delete S.insp[it]; }); save(); const ix=its.findIndex(([it])=>g.its.includes(it)); for(let q=its.length-1;q>=0;q--) if(g.its.includes(its[q][0])) its.splice(q,1);
+        toast(`${g.its.length} baixa(s) apagada(s).`); if(mk('d').length<2){ closeM(); renderRel(); return; } fill(); renderRel(); }); };
     $('#sp-mode').onchange=fill; $('#sp-keep').onchange=fill; fill(); });
   document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{ const old=b.dataset.ren;
     const n=prompt(old?`Novo nº para o relatório "${old}":`:'Nº do relatório para as baixas sem número:', old||''); if(n==null) return; const nv=n.trim(); if(!nv) return toast('Informe o número.');
@@ -3593,6 +3617,14 @@ const FP69_LAYOUT = {"cols": [163.5, 182.25, 48.0, 119.25, 105.75, 105.75, 266.2
 // ---- relatório FP-69 em PDF (desenhado com jsPDF a partir do layout do modelo Excel)
 const PDF_TXT = s=>String(s??'').replace(/[−‐‑]/g,'-').replace(/⅛/g,'1/8').replace(/⅜/g,'3/8').replace(/⅝/g,'5/8').replace(/⅞/g,'7/8').replace(/≈/g,'~').replace(/[✓✔]/g,'OK')
   .replace(/[^\u0000-ÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g,'?');
+// carimbos dos inspetores de qualidade Milplan (saem no quadro "INSPETOR QUALIDADE / MILPLAN")
+const CARIMBOS=[
+  {k:/daniel.*almeida/, l:['Daniel Henrique de Almeida','Inspetor Qualidade','IS 14814 / SNQC 5057','LP-N2-G / PM-N2-SY / LT-1','MILPLAN Engenharia']},
+  {k:/ed(i)?gar.*barreto|ed(i)?gar henrique/, l:['Edigar Henrique de M. Barreto','Inspetor Qualidade','IS14872N1 / SNQC 36968 LP-N2-G','MILPLAN Engenharia']},
+  {k:/nilson/, l:['Nilson Roberto Cavalcante da Silva','Inspetor Qualidade','SNQC 03930 LP-N2-G / EV-N2-S','MILPLAN Engenharia']}];
+function relCarimbo(num){ const nn=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const ins=[...new Set(relRows(num).map(([j,v])=>nn(v.i)).filter(Boolean))]; if(ins.length!==1) return null;
+  const c=CARIMBOS.find(c=>c.k.test(ins[0])); return c? c.l : null; }
 function fp69PageVals(pg,pi,N,num,opt){
   const V={}, H={};
   V.J2=relNumTxt(num); V.J3=dBR(today()); V.J4=relExec(relRows(num)); V.K5=`${pi+1} / ${N}`; V.A5=[['PROCEDIMENTO: '+(opt.proc||PROC_PAD),12,1]];
@@ -3606,7 +3638,7 @@ function fp69PageVals(pg,pi,N,num,opt){
     V['A'+r]={t:t?`TORQUÍMETRO ${t.fab||'GEDORE'} – escala ${escTxt(t)}`:'TORQUÍMETRO',ha:'center'}; V['C'+r]={t:n,ha:'center'}; V['E'+r]={t:t?t.cert:'',ha:'center'}; V['H'+r]={t:t?dBR(t.cal):'',ha:'center'}; V['J'+r]={t:t?dBR(t.val):'',ha:'center'}; });
   let obs=opt.obs||''; if(tms.length>2) obs=(obs?obs+'\n':'')+'Outros instrumentos nesta página: '+tms.slice(2).map(n=>{const t=tmBy(n); return n+(t?` (escala ${escTxt(t)}, cert. ${t.cert}, cal. ${dBR(t.cal)}, venc. ${dBR(t.val)})`:'');}).join('; ');
   V.A33={t:'OBSERVAÇÕES / OBSERVATIONS:'+(obs?'\n'+obs:''),ha:'left',va:'top',bold1:1};
-  return {V,H,k:pg.length};
+  return {V,H,k:pg.length,stamp:relCarimbo(num)};
 }
 function fp69DrawPage(doc,P){
   const L=FP69_LAYOUT, PW=841.89, PH=595.28, [ml,mr,mt,mb]=L.mg;
@@ -3662,6 +3694,9 @@ function fp69DrawPage(doc,P){
     if(!runs) return; if(o.r===0&&o.c===1) wrap=false;
     drawRuns(runs,x,y,w,h,ha,va,wrap,o.fc);
   });
+  // carimbo do inspetor Milplan
+  if(P.stamp){ const x=cx[2], y=ry[34], w=cx[6]-x, h=ry[35]-y; const bw=Math.min(w*0.8, 250*s), bh=h*0.74, bx=x+(w-bw)/2, by=y+h*0.05;
+    drawRuns(P.stamp.map((t,i)=>[t+(i<P.stamp.length-1?'\n':''),i===0?13:11.5,i===0?1:0]),bx,by,bw,bh,'center','center',true,'000000'); }
   // logos
   L.imgs.forEach(im=>{ doc.addImage(im.d,'JPEG',cx[im.col]+im.cx*s, ry[im.row]+im.ry*s, im.w*s, im.h*s); });
   // linha diagonal de espaço inutilizado
@@ -3702,6 +3737,7 @@ async function genFP69(num,opt){
       x=setCell(x,'C'+r,n); x=setCell(x,'E'+r,t?t.cert:''); x=setCell(x,'H'+r,t?dBR(t.cal):''); x=setCell(x,'J'+r,t?dBR(t.val):''); });
     let obs=opt.obs||''; if(tms.length>2) obs=(obs?obs+'\n':'')+'Outros instrumentos nesta página: '+tms.slice(2).map(n=>{const t=tmBy(n); return n+(t?` (escala ${escTxt(t)}, cert. ${t.cert}, cal. ${dBR(t.cal)}, venc. ${dBR(t.val)})`:'');}).join('; ');
     x=setCell(x,'A33','OBSERVAÇÕES / OBSERVATIONS:'+(obs?'\n'+obs:''));
+    { const st=relCarimbo(num); if(st) x=setCell(x,'C35',st.join('\n')+'\nDATA:'); }
     return x;
   });
   // monta o pacote: uma aba por página
@@ -4587,7 +4623,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.07-1351'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.07-1428'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
