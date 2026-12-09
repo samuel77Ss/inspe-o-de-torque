@@ -3656,7 +3656,7 @@ function fp69PageVals(pg,pi,N,num,opt){
 }
 function fp69DrawPage(doc,P){
   const L=FP69_LAYOUT, PW=841.89, PH=595.28, [ml,mr,mt,mb]=L.mg;
-  const rows=L.rows.slice(); Object.entries(P.H).forEach(([r,h])=>rows[r-1]=h);
+  const rows=L.rows.slice(); Object.entries(P.H).forEach(([r,h])=>rows[r-1]=h); if(P.stamp) rows[34]=rows[34]*1.7;
   const W=L.cols.reduce((a,b)=>a+b,0), Ht=rows.reduce((a,b)=>a+b,0);
   const s=Math.min((PW-ml-mr)/W,(PH-mt-mb)/Ht), x0=ml+((PW-ml-mr)-W*s)/2, y0=mt;
   const cx=[x0]; L.cols.forEach(w=>cx.push(cx[cx.length-1]+w*s)); const ry=[y0]; rows.forEach(h=>ry.push(ry[ry.length-1]+h*s));
@@ -3709,8 +3709,8 @@ function fp69DrawPage(doc,P){
     drawRuns(runs,x,y,w,h,ha,va,wrap,o.fc);
   });
   // carimbo do inspetor Milplan
-  if(P.stamp){ const x=cx[2], y=ry[34], w=cx[6]-x, h=ry[35]-y; const bw=Math.min(w*0.8, 250*s), bh=h*0.74, bx=x+(w-bw)/2, by=y+h*0.05;
-    drawRuns(P.stamp.map((t,i)=>[t+(i<P.stamp.length-1?'\n':''),i===0?13:11.5,i===0?1:0]),bx,by,bw,bh,'center','center',true,'000000'); }
+  if(P.stamp){ const x=cx[2], y=ry[34], w=cx[6]-x, h=ry[35]-y; const bw=w*0.96, bh=h*0.80, bx=x+(w-bw)/2, by=y+h*0.02;
+    drawRuns(P.stamp.map((t,i)=>[t+(i<P.stamp.length-1?'\n':''),i===0?26:21,i===0?1:0]),bx,by,bw,bh,'center','center',true,'000000'); }
   // logos
   L.imgs.forEach(im=>{ doc.addImage(im.d,'JPEG',cx[im.col]+im.cx*s, ry[im.row]+im.ry*s, im.w*s, im.h*s); });
   // linha diagonal de espaço inutilizado
@@ -3751,7 +3751,8 @@ async function genFP69(num,opt){
       x=setCell(x,'C'+r,n); x=setCell(x,'E'+r,t?t.cert:''); x=setCell(x,'H'+r,t?dBR(t.cal):''); x=setCell(x,'J'+r,t?dBR(t.val):''); });
     let obs=opt.obs||''; if(tms.length>2) obs=(obs?obs+'\n':'')+'Outros instrumentos nesta página: '+tms.slice(2).map(n=>{const t=tmBy(n); return n+(t?` (escala ${escTxt(t)}, cert. ${t.cert}, cal. ${dBR(t.cal)}, venc. ${dBR(t.val)})`:'');}).join('; ');
     x=setCell(x,'A33','OBSERVAÇÕES / OBSERVATIONS:'+(obs?'\n'+obs:''));
-    { const st=relCarimbo(num); if(st) x=setCell(x,'C35',st.join('\n')+'\nDATA:'); }
+    { const st=relCarimbo(num); if(st){ x=setCell(x,'C35','x'); const runs=st.map((t,i)=>`<r><rPr><rFont val="Arial"/>${i===0?'<b/>':''}<sz val="${i===0?16:14}"/></rPr><t xml:space="preserve">${xmlEsc(t+'\n')}</t></r>`).join('')+`<r><rPr><rFont val="Arial"/><sz val="10"/></rPr><t xml:space="preserve">DATA:</t></r>`;
+      x=x.replace(/(<c r="C35"[^>]*t="inlineStr"><is>)<t xml:space="preserve">x<\/t>(<\/is>)/,`$1${runs}$2`); try{ x=setRowHt(x,35,140); }catch(e){} } }
     return x;
   });
   // monta o pacote: uma aba por página
@@ -4650,7 +4651,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.09-1136'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.09-1147'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
