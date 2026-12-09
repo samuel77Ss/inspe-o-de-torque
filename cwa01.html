@@ -4611,6 +4611,14 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
     onUser:u=>{ if(!u){ CL=null; showLogin(); return; } if(!u.nome){ askName(); return; } if(ov.style.display!=='none') hideLogin(); userBox(); cloudLabel(); CLOUD.listUsers&&CLOUD.listUsers().then(l=>{ window.USERS=l; }).catch(()=>{}); },
     onBaixas:(map)=>{
       const first=!CL; const remote={}; Object.entries(map).forEach(([k,v])=>remote[k]=v);
+      // padroniza nomes: "Daniel Almeida" -> "Daniel Henrique de Almeida" (mesma pessoa, nome completo)
+      { const all=[...new Set(Object.values(remote).flatMap(v=>[v.i,v.e]).map(x=>String(x||'').trim()).filter(Boolean))], full=nmUniq(all);
+        const tk=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\./g,' ').split(/\s+/).filter(w=>w&&!['de','da','do','dos','das','e'].includes(w));
+        const canon=n=>{ n=String(n||'').trim(); if(!n||full.includes(n)) return n; const A=tk(n); const c=full.filter(b=>{ const B=tk(b); return B.length>A.length&&A[0]===B[0]&&A.every(w=>B.some(x=>x===w||(w.length===1&&x.startsWith(w)))); }); return c.length===1?c[0]:n; };
+        const fix=[]; Object.entries(remote).forEach(([k,v])=>{ const i2=canon(v.i), e2=canon(v.e); if((v.i&&i2!==v.i)||(v.e&&e2!==v.e)){ remote[k]=Object.assign({},v,v.i?{i:i2}:{},v.e?{e:e2}:{}); fix.push(k); } });
+        if(fix.length&&window.CLOUD&&CLOUD.isAdmin&&CLOUD.mode!=='demo') fix.forEach(k=>CLOUD.setBaixa(k,pick(remote[k]),'escritorio').catch(()=>{}));
+        if(fix.length&&window.CLOUD&&CLOUD.mode==='demo') fix.forEach(k=>CLOUD.setBaixa(k,pick(remote[k]),'escritorio'));
+      }
       if(first){ // primeira conexão: o que só existe neste computador sobe para a nuvem
         const local=Object.entries(S.insp).filter(([k])=>!remote[k]);
         CL=Object.assign({},remote); S.insp={}; Object.entries(remote).forEach(([k,v])=>S.insp[k]=pick(v)); local.forEach(([k,v])=>S.insp[k]=v);
@@ -4633,7 +4641,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.07-1513'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.09-0759'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
