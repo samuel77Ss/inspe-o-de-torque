@@ -546,6 +546,7 @@ tbody td{border-bottom-color:rgba(255,255,255,.045)}
 @media (max-width:1150px){.ws{grid-template-rows:auto}.wsright{position:static;max-height:none;overflow:visible;grid-row:auto !important}}
 @media (max-width:760px){.app.menuopen aside{display:flex;position:fixed;left:0;top:0;bottom:0;width:240px;z-index:50;overflow:auto}}
 #r-list td{vertical-align:middle}
+.pill.rec{background:color-mix(in srgb,var(--muted,#8a8f98) 18%,transparent);color:var(--muted,#9aa0a8)}
 </style>
 </head>
 <body>
@@ -2891,8 +2892,9 @@ function tmMergeBase(lista){ let add=0; TM_BASE.forEach(a=>{ if(!lista.some(t=>t
 tmMergeBase(S.tm);
 const tmBy = n=> S.tm.find(t=>t.n===n);
 function diasPara(iso){ if(!iso) return null; const [y,m,d]=iso.split('-').map(Number); const hoje=new Date(); hoje.setHours(0,0,0,0); return Math.round((new Date(y,m-1,d)-hoje)/864e5); }
-function tmSit(t, ref){ const dd = ref? (()=>{const [y,m,d]=t.val.split('-').map(Number); const [a,b,c]=ref.split('-').map(Number); return Math.round((new Date(y,m-1,d)-new Date(a,b-1,c))/864e5);})() : diasPara(t.val);
-  if(dd==null) return {k:'?',txt:'Sem validade',cls:'pend'}; if(dd<0) return {k:'venc',txt:'Vencido',cls:'bad',dd}; if(dd<=AVISO_DIAS) return {k:'aviso',txt:`Vence em ${dd} dia${dd===1?'':'s'}`,cls:'pend',dd}; return {k:'ok',txt:'Válido',cls:'ok',dd}; }
+function tmSit(t, ref){ if(t.rec && (!ref || ref>=t.rec)) return {k:'rec',txt:'Recolhido',cls:'rec',blk:true};
+  const dd = ref? (()=>{const [y,m,d]=t.val.split('-').map(Number); const [a,b,c]=ref.split('-').map(Number); return Math.round((new Date(y,m-1,d)-new Date(a,b-1,c))/864e5);})() : diasPara(t.val);
+  if(dd==null) return {k:'?',txt:'Sem validade',cls:'pend'}; if(dd<0) return {k:'venc',txt:'Vencido',cls:'bad',dd,blk:true}; if(dd<=AVISO_DIAS) return {k:'aviso',txt:`Vence em ${dd} dia${dd===1?'':'s'}`,cls:'pend',dd}; return {k:'ok',txt:'Válido',cls:'ok',dd}; }
 const escTxt = t=> `${t.emin} a ${t.emax} N·m`;
 let sel = new Set(), page = 0, PER = 100, sortK = 'item', sortD = 1, filtered = [];
 const $ = s=>document.querySelector(s);
@@ -3068,8 +3070,8 @@ function openInsp(items){
   fillNames('#mi-insp', $('#mi-insp').value||WS.lastInsp); fillNames('#mi-exe', $('#mi-exe').value||WS.lastExe);
   $('#mi-obs').value=''; $('#mi-torque').value='Aprovado'; $('#mi-tq').value='';
   const ref=$('#mi-data').value, keep=$('#mi-tm').value;
-  $('#mi-tm').innerHTML='<option value="">— selecione —</option>'+S.tm.map(t=>{ const si=tmSit(t,ref); return `<option value="${esc(t.n)}" ${si.k==='venc'?'disabled':''}>${esc(t.n)} · ${escTxt(t)} · val. ${dBR(t.val)}${si.k==='venc'?' (VENCIDO)':si.k==='aviso'?' ⚠ '+si.txt.toLowerCase():''}</option>`; }).join('');
-  if(keep && tmBy(keep) && tmSit(tmBy(keep),ref).k!=='venc') $('#mi-tm').value=keep;
+  $('#mi-tm').innerHTML='<option value="">— selecione —</option>'+S.tm.map(t=>{ const si=tmSit(t,ref); return `<option value="${esc(t.n)}" ${si.blk?'disabled':''}>${esc(t.n)} · ${escTxt(t)} · val. ${dBR(t.val)}${si.k==='venc'?' (VENCIDO)':si.k==='aviso'?' ⚠ '+si.txt.toLowerCase():''}</option>`; }).join('');
+  if(keep && tmBy(keep) && !tmSit(tmBy(keep),ref).blk) $('#mi-tm').value=keep;
   const ds=[...new Set(pendingItems.filter(i=>!isMan(byItem.get(i))).flatMap(i=>diams(byItem.get(i))))];
   const nMan=pendingItems.filter(i=>isMan(byItem.get(i))).length; if(nMan) $('#mi-sum').innerHTML+=`<br><b>${nMan}</b> chumbador(es) – aperto manual (sem torquímetro).`;
   $('#mi-sum').innerHTML += ds.length? `<br>Parafuso(s): <b>${ds.map(d=>{const t=MTQ().get(d); return t? `${esc(d)} → ${t.min} a ${t.max} N·m (${t.kmin} a ${t.kmax} kgf·m)`:esc(d)+' → sem torque na tabela';}).join(' · ')}</b>` : '<br><span class="muted">Bitola não definida para estas juntas.</span>';
@@ -3084,13 +3086,13 @@ $('#mi-ok').onclick=()=>{
   const at=new Date().toISOString();
   const allMan=pendingItems.every(i=>isMan(byItem.get(i)));
   const tmn=$('#mi-tm').value; if(!tmn && !allMan){ $('#mi-tm').focus(); return toast('Selecione o torquímetro usado.'); }
-  if(tmn){ const tmo=tmBy(tmn); if(tmSit(tmo,d).k==='venc') return toast('Este torquímetro estava vencido na data da inspeção.'); }
+  if(tmn){ const tmo=tmBy(tmn); if(tmSit(tmo,d).k==='rec') return toast('Este torquímetro já estava recolhido nesta data.'); if(tmSit(tmo,d).k==='venc') return toast('Este torquímetro estava vencido na data da inspeção.'); }
   const tq=$('#mi-tq').value;
   WS.lastInsp=i; WS.lastExe=$('#mi-exe').value; pendingItems.forEach(it=>{ const m=isMan(byItem.get(it)); S.insp[it]={s:'Inspecionado',d,i,r,e:$('#mi-exe').value.trim(),t:m?'Aperto manual OK':$('#mi-torque').value,o:$('#mi-obs').value.trim(),at,tm:m?'':tmn,tq:m?null:(tq?Number(tq):null)}; });
   save(); closeM(); toast(`${fmt(pendingItems.length)} junta(s) marcada(s) como inspecionada(s).`); pendingItems.forEach(x=>sel.delete(x)); renderTable();
 };
 $('#b-insp').onclick=()=>openInsp([...sel]);
-function maxEscala(){ return Math.max(0,...S.tm.filter(t=>tmSit(t).k!=='venc').map(t=>t.emax)); }
+function maxEscala(){ return Math.max(0,...S.tm.filter(t=>!tmSit(t).blk).map(t=>t.emax)); }
 function updTmInfo(){ const t=tmBy($('#mi-tm').value); const el=$('#mi-tminfo'); if(!t){ el.innerHTML=''; return; }
   const si=tmSit(t,$('#mi-data').value); const ds=[...new Set(pendingItems.flatMap(i=>diams(byItem.get(i))))];
   const fora=ds.filter(d=>{const q=MTQ().get(d); return q && (q.max>t.emax || q.min<t.emin);});
@@ -3219,7 +3221,7 @@ $('#file-json').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd
 $('#reset').onclick=()=>confirmBox('Apagar lançamentos',`Apagar as <b>${fmt(Object.keys(S.insp).length)}</b> inspeções lançadas neste computador? Faça um backup antes, se precisar.`,()=>{ S={insp:{},tm:S.tm}; save(); sel.clear(); toast('Lançamentos apagados.'); go('painel'); });
 
 // ---------- torquímetros ----------
-function tmAlerts(){ const a=S.tm.map(t=>[t,tmSit(t)]).filter(([t,s])=>s.k!=='ok'); return a; }
+function tmAlerts(){ const a=S.tm.map(t=>[t,tmSit(t)]).filter(([t,s])=>s.k!=='ok'&&s.k!=='rec'); return a; }
 
 function unNames(){ const n=new Set(); Object.values(S.insp).forEach(v=>{ if(v.i) n.add(v.i); }); Object.values(CORR||{}).forEach(c=>{ if(c.nome||c.por) n.add(c.nome||c.por); }); Object.values((typeof NE!=='undefined'&&NE)||{}).forEach(c=>{ if(c&&(c.nome||c.por)) n.add(c.nome||c.por); }); return [...n].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
 function unSel(nm){ return { bx:Object.entries(S.insp).filter(([it,v])=>v.i===nm).map(([it])=>it),
@@ -3296,9 +3298,16 @@ function updBadge(){ try{ mvUpd(); }catch(e){ console.warn('mvUpd',e); }  const 
 function alertHtml(){ const a=tmAlerts(); if(!a.length) return ''; return `<div class="note warn"><b>Torquímetros com atenção:</b> ${a.map(([t,s])=>`${esc(t.n)} – ${s.txt.toLowerCase()} (validade ${dBR(t.val)})`).join(' · ')}</div>`; }
 function renderTorq(){
   $('#tm-days').textContent=AVISO_DIAS; $('#tm-alert').innerHTML=alertHtml();
-  const arr=[...S.tm].sort((a,b)=>a.val.localeCompare(b.val));
-  $('#tm-body').innerHTML=arr.map(t=>{const si=tmSit(t); return `<tr><td class="tag">${esc(t.n)}</td><td>${escTxt(t)}</td><td>${esc(t.res)}</td><td>${esc(t.fab)} · ${esc(t.mod)}</td><td>${dBR(t.cal)}</td><td>${dBR(t.val)}</td><td>${esc(t.cert)}</td><td>${esc(t.emp)}</td><td class="c"><span class="pill ${si.cls}">${si.txt}</span>${si.dd!=null&&si.k==='ok'?`<div class="muted" style="font-size:11px">${si.dd} dias</div>`:''}</td><td style="white-space:nowrap"><button class="btn sm" data-ed="${esc(t.n)}">Editar</button> <button class="btn sm" data-rm="${esc(t.n)}">Excluir</button></td></tr>`;}).join('');
+  const arr=[...S.tm].sort((a,b)=>(!!a.rec-!!b.rec)||a.val.localeCompare(b.val));
+  $('#tm-body').innerHTML=arr.map(t=>{const si=tmSit(t); return `<tr${t.rec?' style="opacity:.55"':''}><td class="tag">${esc(t.n)}</td><td>${escTxt(t)}</td><td>${esc(t.res)}</td><td>${esc(t.fab)} · ${esc(t.mod)}</td><td>${dBR(t.cal)}</td><td>${dBR(t.val)}</td><td>${esc(t.cert)}</td><td>${esc(t.emp)}</td><td class="c"><span class="pill ${si.cls}">${si.txt}</span>${si.dd!=null&&si.k==='ok'?`<div class="muted" style="font-size:11px">${si.dd} dias</div>`:''}${t.rec?`<div class="muted" style="font-size:11px">em ${dBR(t.rec)}${t.recObs?' · '+esc(t.recObs):''}</div>`:''}</td><td style="white-space:nowrap">${t.rec?`<button class="btn sm" data-unrec="${esc(t.n)}">Reativar</button>`:`<button class="btn sm" data-rec="${esc(t.n)}" title="Devolvido à locadora / retirado de uso">Recolher</button>`} <button class="btn sm" data-ed="${esc(t.n)}">Editar</button> <button class="btn sm" data-rm="${esc(t.n)}">Excluir</button></td></tr>`;}).join('');
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editTm(b.dataset.ed));
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{ const t=tmBy(b.dataset.rec); if(!t) return; const hj=new Date(), iso=`${hj.getFullYear()}-${String(hj.getMonth()+1).padStart(2,'0')}-${String(hj.getDate()).padStart(2,'0')}`;
+    confirmBox('Recolher torquímetro',`Marcar <b>${esc(t.n)}</b> como <b>recolhido</b> (devolvido à ${esc(t.emp||'locadora')} / retirado de uso)?<br><br>
+      <label class="f">Data do recolhimento<input type="date" id="rec-d" value="${t.val&&t.val<iso?t.val:iso}"></label>
+      <label class="f" style="margin-top:8px">Observação (opcional)<input id="rec-o" placeholder="ex.: devolvido à LOCMAIS"></label>
+      <div class="muted" style="margin-top:8px;font-size:12px">Ele sai dos avisos de vencido e não aparece mais para novas baixas. As baixas já feitas com ele continuam iguais nos relatórios.</div>`,
+      ()=>{ const d=document.getElementById('rec-d').value||iso; t.rec=d; const o=(document.getElementById('rec-o').value||'').trim(); if(o) t.recObs=o; else delete t.recObs; save(); renderTorq(); updBadge(); toast(`${t.n} marcado como recolhido.`); }); });
+  document.querySelectorAll('[data-unrec]').forEach(b=>b.onclick=()=>{ const t=tmBy(b.dataset.unrec); if(!t) return; delete t.rec; delete t.recObs; save(); renderTorq(); updBadge(); toast(`${t.n} voltou para a lista ativa.`); });
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ const n=b.dataset.rm; const uso=Object.values(S.insp).filter(v=>v.tm===n).length; confirmBox('Excluir torquímetro',`Excluir <b>${esc(n)}</b> do cadastro?${uso?`<br><br>Ele já foi usado em ${fmt(uso)} junta(s): os lançamentos continuam com o nº, mas sem escala e certificado.`:''}`,()=>{ S.tm=S.tm.filter(t=>t.n!==n); save(); renderTorq(); updBadge(); }); });
   $('#tq-table').innerHTML=`<table><thead><tr><th class="nosort">Diâmetro</th><th class="nosort">Bitola (rosca)</th><th class="nosort c">Torque (N·m)</th><th class="nosort c">Torque (kgf·m)</th><th class="nosort c">Juntas no projeto</th><th class="nosort">Torquímetro que atende</th></tr></thead><tbody>${TORQUE_TAB.map(a=>{ const n=J.filter(j=>!isMan(j)&&diams(j).includes(a[0])).length; const ok=S.tm.filter(t=>tmSit(t).k!=='venc'&&t.emin<=a[2]&&t.emax>=a[3]).length; return `<tr><td class="tag">${esc(a[0])}</td><td>${esc(a[1])}</td><td class="c">${a[2]} a ${a[3]}</td><td class="c">${a[4]} a ${a[5]}</td><td class="c">${n?fmt(n):'<span class="muted">—</span>'}</td><td>${n? (ok?`<span class="pill ok">${ok} disponível(is)</span>`:'<span class="pill bad">Nenhum – acima da escala cadastrada</span>') : '<span class="muted">—</span>'}</td></tr>`; }).join('')}</tbody></table>`;
 }
@@ -3928,7 +3937,7 @@ function wsBaixaCard(){
       <div class="row2"><label class="f">Data<input type="date" id="bx-data" value="${ref}"></label><div class="f"><span>Nº do relatório</span><div class="relauto">Automático · gerado em Relatórios</div><input type="hidden" id="bx-rel" value=""></div></div>
       <div class="row2"><label class="f">Inspetor<select id="bx-insp">${nameOpts(lastI)}</select></label>
         <label class="f">Executante<select id="bx-exe">${nameOpts(lastE)}</select></label></div>
-      <div class="row2"><label class="f" ${man?'style="display:none"':''}>Torquímetro<select id="bx-tm"><option value="">— selecione —</option>${S.tm.map(t=>{const si=tmSit(t,ref); return `<option value="${esc(t.n)}" ${si.k==='venc'?'disabled':''} ${t.n===lastTm&&si.k!=='venc'?'selected':''}>${esc(t.n)} · ${t.emin}-${t.emax}${si.k==='venc'?' (VENCIDO)':si.k==='aviso'?' ⚠':''}</option>`;}).join('')}</select></label></div>
+      <div class="row2"><label class="f" ${man?'style="display:none"':''}>Torquímetro<select id="bx-tm"><option value="">— selecione —</option>${S.tm.map(t=>{const si=tmSit(t,ref); return `<option value="${esc(t.n)}" ${si.blk?'disabled':''} ${t.n===lastTm&&si.k!=='venc'?'selected':''}>${esc(t.n)} · ${t.emin}-${t.emax}${si.k==='venc'?' (VENCIDO)':si.k==='aviso'?' ⚠':''}</option>`;}).join('')}</select></label></div>
       ${man?'<div class="note" style="padding:8px 12px;background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.4)"><b>Chumbador – aperto manual.</b> Não usa torque de tabela nem torquímetro.</div>':''}
       <div class="row2" ${man?'style="display:none"':''}><label class="f">Torque aplicado (N·m)<input type="number" id="bx-tq" min="0" placeholder="${ds.length===1&&tqT(j).get(ds[0])?tqT(j).get(ds[0]).min+' a '+tqT(j).get(ds[0]).max:''}"></label>
         <label class="f">Resultado<select id="bx-ok"><option>Aprovado</option><option>Reprovado</option></select></label></div>
@@ -3946,7 +3955,7 @@ function wsBaixaCard(){
     const d=$('#bx-data').value, i=$('#bx-insp').value.trim(), r=$('#bx-rel').value.trim(), tmn=$('#bx-tm').value, q=$('#bx-tq').value;
     if(!d) return toast('Informe a data.'); if(!i){ $('#bx-insp').focus(); return toast('Informe o inspetor.'); }
     if(!man){ if(!tmn){ $('#bx-tm').focus(); return toast('Selecione o torquímetro.'); }
-      if(tmSit(tmBy(tmn),d).k==='venc') return toast('Torquímetro vencido na data da inspeção.'); }
+      if(tmSit(tmBy(tmn),d).k==='rec') return toast('Torquímetro já recolhido nesta data.'); if(tmSit(tmBy(tmn),d).k==='venc') return toast('Torquímetro vencido na data da inspeção.'); }
     S.insp[j.item]={s:'Inspecionado',d,i,r,e:$('#bx-exe').value.trim(),t:man?'Aperto manual OK':$('#bx-ok').value,o:'',at:new Date().toISOString(),tm:man?'':tmn,tq:man?null:(q!==''?Number(q):null)};
     WS.lastInsp=i; WS.lastRel=r; WS.lastExe=$('#bx-exe').value.trim(); if(!man) WS.lastTm=tmn; save(); toast(`Baixa registrada: ${j.tagj}`); wsRefresh();
   };
@@ -4641,7 +4650,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.09-0759'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.09-1111'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
