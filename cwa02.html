@@ -3801,7 +3801,7 @@ const rowInst = new Map();   // item -> Set(inst)
 const instRows = new Map();  // inst -> [items]
 const mainInst = new Map();  // item -> inst da PEÇA DA BAIXA (só a ocorrência exata daquela junta)
 const mainRows = new Map();  // inst -> [items em que ela é a peça da baixa]
-window.__mainInst=mainInst; window.__dbg=()=>({J,instRows,mainRows,mainInst,byItem,projOK,rowInst,M3});
+window.__mainInst=mainInst; window.__dbg=()=>({J,instRows,mainRows,mainInst,byItem,projOK,rowInst,M3}); window.__m3View=(b,a,c)=>m3View(b,a,c);
 let M3 = null;               // modelo 3D carregado
 
 function wsInitLists(){
@@ -3840,7 +3840,7 @@ function projInit(){
 }
 function projMark(){ const vh=document.querySelector('#vhint span'); if(vh){ if(!vh.dataset.base) vh.dataset.base=vh.innerHTML.split(' · <b')[0].replace(/ · roxo.*$/,'');
     const base=vh.innerHTML.slice(0,vh.innerHTML.search(/ · (<[^>]+>)?roxo/)>0?vh.innerHTML.search(/ · (<[^>]+>)?roxo/):vh.innerHTML.length); if(!vh.dataset.b0) vh.dataset.b0=base;
-    vh.innerHTML=vh.dataset.b0+(PROJ==='novo'?' · <b style="color:#A99BFF">roxo</b> = peça nova do reforço · cinza = peça mantida · <b style="color:#F5A04A">laranja</b> = peça do desenho que falta no IFC':' · todas as peças do projeto antigo (IFC antigo), sem reforço'); }
+    vh.innerHTML=vh.dataset.b0+(PROJ==='novo'?' · <b style="color:#A99BFF">roxo</b> = peça nova do reforço · cinza = peça mantida':' · todas as peças do projeto antigo (IFC antigo), sem reforço'); }
   document.querySelectorAll('#projsw button').forEach(b=>b.classList.toggle('on',b.dataset.p===PROJ)); const t=$('#prog-title'); if(t) t.textContent=PROJ==='novo'?'Progresso – projeto novo (reforço)':'Progresso – projeto antigo'; }
 function projSet(p){ if(p===PROJ) return; PROJ=p; try{ localStorage.setItem('proj_cwa'+CWA.id,p); }catch(e){}
   projMark(); if(WS.cur&&!projOK(byItem.get(WS.cur))){ WS.cur=null; } WS.inst=null; WS.page=0; wsLocFill(); m3ApplyProj(); if(M3) m3Highlight([]); if(M3&&WS.statusColors) bxApply(false); wsRenderList(); wsConnCard(); wsBaixaCard(); wsProgress();
@@ -4132,7 +4132,7 @@ function m3Build(meta,P,L,BP,BD){
   $('#t-focus').onclick=()=>{ if(M3.selBox) m3View(M3.selBox,true,true); else toast('Selecione uma conexão ou peça.'); };
   $('#t-in').onclick=()=>m3Dolly(0.7); $('#t-out').onclick=()=>m3Dolly(1.4);
   $('#t-status').onclick=()=>bxToggle(); $('#vbx').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); bxToggle(); }; $('#vcorr').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); else m3CorrLayer(true); };
-  $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Peça com baixa</span><span><i style="background:#9ECC5C"></i>Peça com baixa parcial (falta outra junta dela)</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span><span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span><span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
+  $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Peça com baixa</span><span><i style="background:#9ECC5C"></i>Peça com baixa parcial (falta outra junta dela)</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span>'+((typeof MISSI!=='undefined'&&MISSI.size)?'<span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span>':'')+'<span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
   bxInit();
   $('#v3d').onclick=()=>{ M3.plan=false; $('#v3d').classList.add('on'); $('#vplan').classList.remove('on'); m3View(M3.selBox||all,true,!!M3.selBox); };
   $('#vplan').onclick=()=>{ M3.plan=true; $('#vplan').classList.add('on'); $('#v3d').classList.remove('on'); m3View(M3.selBox||all,true,!!M3.selBox); };
@@ -4651,7 +4651,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.09-1626'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.10-0756'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
