@@ -2848,7 +2848,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 (function(){
 'use strict';
 const KEY = 'amr_baixa_torque_cwa02_v1';
-const COLS = ['des','vista','elev','fila','eixo','peca','lig','tipo','qtd','spec','fonte','obs','diam','comp','bsrc','conns','tagj','rep','cf','sub','ref','tqn','nt'];
+const COLS = ['des','vista','elev','fila','eixo','peca','lig','tipo','qtd','spec','fonte','obs','diam','comp','bsrc','conns','tagj','rep','cf','sub','ref','tqn','nt','dref'];
+// desenhos de referência (fabricação das peças da ligação): o filtro de desenho acha o item por qualquer um deles
+const desOf=j=>j._dl||(j._dl=[j.des,...String(j.dref||'').split(' / ').map(x=>x.trim()).filter(Boolean)].filter(Boolean));
+const desHas=(j,d)=>!d||desOf(j).includes(d);
+const desLbl=d=>String(d).replace('DF-C-0415-13-59800-','Desenho ').replace(/^AMR-\d+-\d+-[A-Z]+-[A-Z0-9]+-\d+-ST-/,'');
 const AVISO_DIAS = 30;
 const TQ = new Map(TORQUE_TAB.map(a=>[a[0],{d:a[0],rosca:a[1],min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
 const TQN = new Map(TORQUE_TAB2.map(a=>[a[0],{d:a[0],rosca:a[1],min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
@@ -2859,7 +2863,7 @@ const diams = j=> [...new Set(String(j.diam||'').split(' / ').map(x=>x.trim()).f
 const isMan = j=> /APERTO MANUAL/i.test(j.tipo||'');
 const torqueTxt = (j,k)=> isMan(j)? 'Aperto manual' : diams(j).map(d=>{const t=tqT(j).get(d); return t? (k? `${t.kmin} a ${t.kmax}`:`${t.min} a ${t.max}`):'?';}).join(' / ');
 const pares = j=>{ const a=String(j.diam||'').split(' / '), b=String(j.comp||'').split(' / '); return a.map((d,i)=>d? ((b[i]==='—')? d+' (chumbador)' : d+' x '+(b[i]||'?')):'').filter(Boolean); };
-const J = BASE.map((r,i)=>{const o={item:i+1}; COLS.forEach((k,j)=>o[k]=r[j]); o.qtd = (o.qtd===''||o.qtd==null)?null:Number(o.qtd); o.sub=+o.sub||0; o.ref=+o.ref||0; o.tqn=+o.tqn||0; o.nt=+o.nt||0; o.dshort=o.ref?'Reforço':String(o.des).slice(-4); o.tagj=o.tagj||(o.peca+' / '+o.lig); return o;}).filter(o=>!o.rep);
+const J = BASE.map((r,i)=>{const o={item:i+1}; COLS.forEach((k,j)=>o[k]=r[j]); o.qtd = (o.qtd===''||o.qtd==null)?null:Number(o.qtd); o.sub=+o.sub||0; o.ref=+o.ref||0; o.tqn=+o.tqn||0; o.nt=+o.nt||0; o.dshort=o.ref?'Reforço':String(o.des).slice(-4); o.tagj=o.tagj||(o.peca+' / '+o.lig); o.dref=o.dref||''; return o;}).filter(o=>!o.rep);
 // TAG / junção padronizado: 1º a peça da baixa, depois talas/gussets, por último o apoio; o TAG pesquisado vai para a frente
 function wsW(){ return (WS.words&&WS.words.length)? WS.words : (WS.pickWord? [String(WS.pickWord).toLowerCase()] : []); }
 function tagToks(j,words){ let t=String(j.tagj).split(' / '); if(words&&words.length){ const k=t.findIndex(x=>words.some(w=>w.length>=3&&x.toLowerCase().includes(w))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; } return t; }
@@ -2984,12 +2988,12 @@ const uniq = k=>[...new Set(J.map(j=>j[k]))].filter(v=>v!=='').sort((a,b)=>Strin
 function fillFilters(){
   const ds=[...new Set(J.flatMap(diams))].sort((a,b)=>(TQ.get(a)?.min||0)-(TQ.get(b)?.min||0));
   $('#f-diam').innerHTML='<option value="">Todas as bitolas</option>'+ds.map(d=>`<option value="${esc(d)}">Parafuso ${esc(d)}</option>`).join('')+'<option value="__sem">Sem bitola definida</option>';
-  opts($('#f-des'),'Todos os desenhos',uniq('des'));
+  { const dd=[...new Set(J.flatMap(desOf))].filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true})); const mont=new Set(J.map(j=>j.des)); $('#f-des').innerHTML='<option value="">Todos os desenhos</option>'+dd.map(v=>`<option value="${esc(v)}">${esc(desLbl(v))}${mont.has(v)?'':' (referência)'}</option>`).join(''); }
   refreshDependent();
 }
 function refreshDependent(){
   const d=$('#f-des').value, keepV=$('#f-vista').value, keepE=$('#f-elev').value, keepF=$('#f-fila').value;
-  const base = d? J.filter(j=>j.des===d):J;
+  const base = d? J.filter(j=>desHas(j,d)):J;
   const u=k=>[...new Set(base.map(j=>j[k]))].filter(v=>v!=='').sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true}));
   opts($('#f-vista'),'Todas as vistas',u('vista')); opts($('#f-elev'),'Todas as elevações',u('elev')); opts($('#f-fila'),'Todas as filas',u('fila'));
   $('#f-vista').value=keepV; $('#f-elev').value=keepE; $('#f-fila').value=keepF;
@@ -2999,9 +3003,9 @@ function applyFilters(){
   const q=$('#q').value.trim().toLowerCase(), d=$('#f-des').value, v=$('#f-vista').value, e=$('#f-elev').value, f=$('#f-fila').value, s=$('#f-status').value, qd=$('#f-qtd').value, bd=$('#f-diam').value;
   const words=q? q.split(/\s+/):[];
   filtered = J.filter(j=>{
-    if(d&&j.des!==d) return false; if(v&&j.vista!==v) return false; if(e&&j.elev!==e) return false; if(f&&j.fila!==f) return false;
+    if(d&&!desHas(j,d)) return false; if(v&&j.vista!==v) return false; if(e&&j.elev!==e) return false; if(f&&j.fila!==f) return false;
     if(s==='__cf'){ if(!isPend(j)) return false; } else if(s==='__corr'){ if(!CORR[j.item]) return false; } else if(s==='__ref'){ if(!isRef(j)) return false; } else if(s==='__nt'){ if(!(isRef(j)&&j.nt)) return false; } else if(s==='__sub2'){ if(j.sub!==2) return false; } else if(s==='Pendente'){ if(st(j)!=='Pendente') return false; } else if(s&&st(j)!==s) return false; if(qd==='def'&&!j.qtd) return false; if(qd==='nd'&&j.qtd) return false; if(bd==='__sem'){ if(j.diam) return false; } else if(bd&&!diams(j).includes(bd)) return false;
-    if(words.length){ const hay=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.vista+' '+j.dshort+' '+j.item).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||hay.includes(w))) return false; }
+    if(words.length){ const hay=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.vista+' '+j.dshort+' '+j.item+' '+desOf(j).map(desLbl).join(' ')).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||hay.includes(w))) return false; }
     return true;
   });
   const k=sortK;
@@ -3109,7 +3113,7 @@ $('#b-pend').onclick=()=>{ const arr=[...sel].filter(i=>S.insp[i]); confirmBox('
 function openDet(it){
   const j=byItem.get(it), v=S.insp[it];
   $('#md-title').innerHTML = `${esc(tagMain(j))} <span class="muted" style="font-weight:400">/ ${esc(tagRest(j))}</span>`;
-  const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],['Vista',j.vista],['Elevação',j.elev],['Fila',j.fila],['Eixo',j.eixo],['TAG peça',j.peca],['Ligação',j.lig],['Junção',j.tagj],['Tipo de ligação',j.tipo],['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Status',isSub(j)?`<span class="pill sub">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Substituída no projeto novo – não montar'}</span>`:v?'<span class="pill ok">Inspecionado</span>':NE[it]?'<span class="pill ne">Não executada – justificada</span>':'<span class="pill pend">Pendente</span>']];
+  const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],...(j.dref?[['Desenhos de referência (peças)',j.dref.split(' / ').map(desLbl).join(', ')]]:[]),['Vista',j.vista],['Elevação',j.elev],['Fila',j.fila],['Eixo',j.eixo],['TAG peça',j.peca],['Ligação',j.lig],['Junção',j.tagj],['Tipo de ligação',j.tipo],['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Status',isSub(j)?`<span class="pill sub">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Substituída no projeto novo – não montar'}</span>`:v?'<span class="pill ok">Inspecionado</span>':NE[it]?'<span class="pill ne">Não executada – justificada</span>':'<span class="pill pend">Pendente</span>']];
   if(v) kv.push(['Data da inspeção',dBR(v.d)],['Inspetor',v.i||'—'],['Nº relatório',v.r||'—'],['Torquímetro',v.tm? v.tm+(tmBy(v.tm)?' · escala '+escTxt(tmBy(v.tm))+' · cert. '+tmBy(v.tm).cert:''):'—'],['Torque aplicado',v.tq!=null&&v.tq!==''? v.tq+' N·m':'—'],['Torque',v.t||'—'],['Obs. inspeção',v.o||'—']);
   if(isRef(j)) kv.push(['Projeto novo','<span class="pill ref">Reforço</span> Ligação do IFC SD-00016 rev.1 · torque pela mesma tabela do projeto antigo (CTE)'+(j.nt?' · <span class="pill ntag">TAG a confirmar</span>':'')]);
   if(j.sub===2) kv.push(['Projeto novo','<span class="pill pend">Parte dos parafusos desta junta mudou no projeto novo – conferir</span>']);
@@ -3806,8 +3810,8 @@ let M3 = null;               // modelo 3D carregado
 
 function wsInitLists(){
   if(PROJ===null&&!wsInitLists._p){ wsInitLists._p=1; try{ projInit(); }catch(e){ console.error(e); } }
-  const ds=[...new Set(J.map(j=>j.des))].sort();
-  $('#wdes').innerHTML='<option value="">Todos os desenhos</option>'+ds.map(d=>`<option value="${esc(d)}">${esc(d.replace('DF-C-0415-13-59800-','Des. '))}</option>`).join('');
+  const ds=[...new Set(J.flatMap(desOf))].filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true}));
+  $('#wdes').innerHTML='<option value="">Todos os desenhos</option>'+ds.map(d=>`<option value="${esc(d)}">${esc(desLbl(d).replace('Desenho ','Des. '))}</option>`).join('');
   ['#wq','#wdes','#wst'].forEach(s=>$(s).addEventListener('input',()=>{WS.page=0;wsRenderList();}));
   ['#wel','#wfi','#wex'].forEach(s=>$(s).addEventListener('change',()=>{ WS.page=0; wsLocFill(); wsRenderList(); if(($('#wel').value||$('#wfi').value||$('#wex').value)&&M3) wsLocFit(); }));
   wsLocFill();
@@ -3868,8 +3872,8 @@ function wsFilter(){
     if(instSet && !instSet.has(j.item)) return false;
     if(!projOK(j)) return false;
     if(fel&&j.elev!==fel) return false; if(ffi&&locB(j.fila)!==ffi) return false; if(fex&&locB(j.eixo)!==fex) return false;
-    if(d&&j.des!==d) return false; if(s==='__cf'){ if(!isPend(j)) return false; } else if(s==='__corr'){ if(!CORR[j.item]) return false; } else if(s==='__ref'){ if(!isRef(j)) return false; } else if(s==='__nt'){ if(!(isRef(j)&&j.nt)) return false; } else if(s==='__sub2'){ if(j.sub!==2) return false; } else if(s==='Pendente'){ if(st(j)!=='Pendente') return false; } else if(s&&st(j)!==s) return false;
-    if(words.length){ const h=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.dshort).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||h.includes(w))) return false; }
+    if(d&&!desHas(j,d)) return false; if(s==='__cf'){ if(!isPend(j)) return false; } else if(s==='__corr'){ if(!CORR[j.item]) return false; } else if(s==='__ref'){ if(!isRef(j)) return false; } else if(s==='__nt'){ if(!(isRef(j)&&j.nt)) return false; } else if(s==='__sub2'){ if(j.sub!==2) return false; } else if(s==='Pendente'){ if(st(j)!=='Pendente') return false; } else if(s&&st(j)!==s) return false;
+    if(words.length){ const h=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.dshort+' '+desOf(j).map(desLbl).join(' ')).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||h.includes(w))) return false; }
     return true; });
 }
 function wsRenderList(){
@@ -4651,7 +4655,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.11-1339'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.11-1408'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
