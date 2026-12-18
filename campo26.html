@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0A0B0D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Torque · Campo | CWA 26</title>
+<title>INDUX · Campo | CWA 26</title>
 <link rel="manifest" href="campo.webmanifest">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23E9D3A6%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23B08A55%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236E5230%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M32%203%2057%2017.5v29L32%2061%207%2046.5v-29z%22%20fill%3D%22rgba%28176%2C138%2C85%2C.07%29%22%20stroke%3D%22url%28%23g1%29%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2223.5%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g1%29%22%20stroke-width%3D%221%22%20opacity%3D%22.45%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2214.5%22%20fill%3D%22%230E0F12%22%20stroke%3D%22url%28%23g1%29%22%20stroke-width%3D%222.2%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2211%22%20fill%3D%22none%22%20stroke%3D%22%23C9A46E%22%20stroke-width%3D%221.1%22%20stroke-dasharray%3D%221.6%202.1%22%20opacity%3D%22.55%22/%3E%3Cpath%20d%3D%22M25.6%2032.4%2030%2036.8l8.6-9.4%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g1%29%22%20stroke-width%3D%223.3%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
@@ -706,7 +706,7 @@ const F={des:P.fdes||'',elev:'',fila:'',eixo:'',q:'',st:P.fst||'pend'}; let page
 // ---------------- telas ----------------
 const EMB=`<svg viewBox="0 0 64 64" class="lg-emb"><defs><linearGradient id="lgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9D3A6"/><stop offset=".5" stop-color="#B08A55"/><stop offset="1" stop-color="#6E5230"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="rgba(176,138,85,.07)" stroke="url(#lgb)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="32" cy="32" r="23.5" fill="none" stroke="url(#lgb)" stroke-width="1" opacity=".45"/><circle cx="32" cy="32" r="14.5" fill="#0E0F12" stroke="url(#lgb)" stroke-width="2.2"/><circle cx="32" cy="32" r="11" fill="none" stroke="#C9A46E" stroke-width="1.1" stroke-dasharray="1.6 2.1" opacity=".55"/><path d="M25.6 32.4 30 36.8l8.6-9.4" fill="none" stroke="url(#lgb)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function lgShell(inner){ window.PFX&&window.PFX.dim(false);
-  $('#app').innerHTML=`<div class="login"><div class="lg-brand">${EMB}<div class="lg-name">TORQUE</div><div class="lg-sub">Campo · Baixa de torque</div>
+  $('#app').innerHTML=`<div class="login"><div class="lg-brand">${EMB}<div class="lg-name">INDUX</div><div class="lg-sub">Campo · Baixa de torque</div>
     </div><div class="lg-card">${inner}</div><div class="lg-foot">Milplan Engenharia · Flotação Recleaner</div></div>`; }
 function errTxt(x){ const c=String(x&&(x.code||x.message)||''); return /invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)?'E-mail ou senha incorretos.':/api-key/.test(c)?'Chave do Firebase inválida.':/network/.test(c)?'Sem conexão. O primeiro acesso precisa de internet.':/too-many/.test(c)?'Muitas tentativas. Aguarde alguns minutos.':/unauthorized-domain/.test(c)?'Domínio não autorizado no Firebase.':(c||'Erro ao entrar'); }
 function renderLogin(err){
@@ -735,7 +735,7 @@ function renderMain(){
   window.PFX&&window.PFX.dim(true);
   CLOUD.listUsers&&CLOUD.listUsers().then(l=>{ if(l&&l.length){ P.users=l; saveP(); } }).catch(()=>{});
   $('#app').innerHTML=`${CLOUD.mode==='demo'?'<div class="demo">Modo demonstração – baixas salvas só neste aparelho</div>':''}
-  <div class="top">${EMB.replace('class="lg-emb"','class="lg-emb sm"')}<div class="ttl"><b>Torque</b></div>
+  <div class="top">${EMB.replace('class="lg-emb"','class="lg-emb sm"')}<div class="ttl"><b>INDUX</b></div>
     <span class="inst-slot top">${instHTML()}</span><button class="sync" id="sync"><i class="dot" id="sdot"></i><span id="stxt">…</span></button><button class="outb" id="outb" title="Sair da conta">⏻<span>Sair</span></button></div>
   <div class="menu" id="menu"><div class="who" id="who"></div>${isStandalone()?'':'<button onclick="doInstall()">Instalar app no celular</button>'}<button id="m-hoje">Minhas baixas de hoje</button><button id="m-mel">💡 Ponto de melhoria</button><button id="m-mmel">Minhas melhorias</button><button id="m-sair">Sair</button></div>
   <div class="wrap">
@@ -1130,7 +1130,7 @@ async function doInstall(){
     : isIOS ? `<li>Abra este link no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> <span style="font-size:18px">⎋</span> (quadrado com seta para cima).</li><li>Desça e toque em <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</li>`
     : `<li>Toque nos <b>⋮</b> do Chrome (canto superior direito).</li><li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b> → <b>Instalar</b>.</li><li>Se não aparecer, espere a página carregar toda e tente de novo.</li>`;
   $('#sheet').innerHTML=`<div class="grab"></div><div class="hd"><h2>Instalar o app</h2><button class="x" id="sx">×</button></div>
-    <div class="note">Instalado, o Torque Campo abre pelo ícone da tela inicial, em tela cheia, e funciona sem sinal.</div><ol class="inststeps">${passos}</ol>
+    <div class="note">Instalado, o INDUX Campo abre pelo ícone da tela inicial, em tela cheia, e funciona sem sinal.</div><ol class="inststeps">${passos}</ol>
     <button class="btn primary" id="sxok">Entendi</button>`;
   $('#sheet').classList.add('on'); $('#sbg').classList.add('on'); $('#sx').onclick=closeSheet; $('#sxok').onclick=closeSheet;
 }
@@ -1149,7 +1149,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.18-1024'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.18-1427'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
