@@ -76,7 +76,7 @@ i.auto{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:5px;back
 @keyframes itIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 .it:active{background:var(--panel2);transform:scale(.99)}
 .st{width:4px;align-self:stretch;border-radius:4px;background:var(--pend);flex:none;box-shadow:0 0 8px rgba(217,142,63,.35)}.st.ok{background:var(--ok);box-shadow:0 0 8px rgba(71,178,122,.35)}.st.man{background:var(--man)}
-.it .m{flex:1;min-width:0}.it .t{font-weight:700;font-size:15px;word-break:break-word}.it .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.it .m{flex:1;min-width:0}.it .t{font-weight:700;font-size:15px;word-break:break-word}.it .s{font-size:12.5px;color:var(--muted);margin-top:2px}.it .s.tp5{color:#C9B48A}
 .it .q{text-align:right;font-size:12px;color:var(--muted);flex:none}.it .q b{display:block;font-size:18px;color:var(--ink)}
 .more{margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px dashed var(--line2);background:none;color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
@@ -668,10 +668,91 @@ function applyCorr(){ J.forEach(j=>{ if(!j._o) j._o={qtd:j.qtd,tagj:j.tagj,diam:
 const dtBR=v=>{ try{ const d=v&&v.toDate?v.toDate():new Date(v); return isNaN(d)?'':d.toLocaleDateString('pt-BR'); }catch(e){ return ''; } };
 applyCorr();
 // TAG da baixa primeiro; o TAG pesquisado vai para a frente
-function tagTxt(j){ let t=String(j.tagj).split(' / '); const w=(typeof F!=='undefined'?F.q:'').trim().toUpperCase().split(/\s+/).filter(x=>x.length>=3);
-  if(w.length){ const k=t.findIndex(x=>w.some(q=>x.toUpperCase().includes(q))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; }
-  if(t.length>=3){ const isT=x=>/NS\/FS|\btala/i.test(x); if(!isT(t[0])){ const tl=t.slice(1).filter(isT), ot=t.slice(1).filter(x=>!isT(x)); if(tl.length&&ot.length) t=[t[0],...tl,...ot]; } }
-  return t.join(' / '); }
+// ---------- Exportação no padrão de importação (0415-F5) ----------
+// Regras combinadas com o Samuel em 18/12/2026:
+//  • só TAG que está no desenho/INDUX; peça sem TAG = XXXX
+//  • ligação = peça MENOR (a que chega) / chapa de ligação (tala, gusset, presilha) / peça MAIOR (a que recebe); coluna sempre por último
+//  • fila e eixo numa coluna só (W); colunas A–AD na ordem do modelo + colunas do INDUX (AE em diante)
+const F5RX=/\b\d{3,5}[A-Z]{1,2}\d?\b/;
+const F5FR={'1/16':.0625,'1/8':.125,'3/16':.1875,'1/4':.25,'5/16':.3125,'3/8':.375,'7/16':.4375,'1/2':.5,'5/8':.625,'3/4':.75};
+function f5Peso(prof){ const p=String(prof||'').trim().toUpperCase(); let m=p.match(/^(W|HP|CS|WT|PS|CVS|VS)\s*[\d.]+X([\d.,]+)/); if(m) return parseFloat(m[2].replace(',','.'));
+  m=p.match(/^L(\d+(?:\.\d+)?)X(\d+(?:\.\d+)?)X(\d+\/\d+|\d+(?:\.\d+)?)/); if(m){ const a=+m[1], t=F5FR[m[3]]||(m[3].includes('/')?(+m[3].split('/')[0])/(+m[3].split('/')[1]):+m[3]); return t*(2*a-t)*6.4516*0.785; }
+  if(p.startsWith('TUBO')) return 20; if(p.startsWith('RB')) return 3; return null; }
+function f5Classe(tok){ const mk=(typeof MARCAS!=='undefined'&&MARCAS)||{}; let tag='XXXX';
+  if(!/\[3D/.test(tok)){ const m=String(tok).match(F5RX); if(m) tag=m[0]; }
+  const inf=tag!=='XXXX'? mk[tag]:null, prof=inf?inf[0]:'', desc=inf?String(inf[1]||'').toUpperCase():'';
+  if(/^(PL|CHKDPL|BPL|FL)/i.test(prof)||['CHAPA','TALA','PRESILHA'].includes(desc)||/tala|presilha|gusset|chapa|ligação/i.test(tok)) return {tag,k:'conn',w:0};
+  if(desc==='COLUNA'||desc==='COLUNETA'||/\bcoluna\b/i.test(tok)) return {tag,k:'col',w:null};
+  return {tag,k:'mem',w:f5Peso(prof)}; }
+function f5Seq(j){ const cl=String(j.tagj||'').split(' / ').map(f5Classe);
+  const mem=cl.filter(c=>c.k==='mem'), con=cl.filter(c=>c.k==='conn'), col=cl.filter(c=>c.k==='col');
+  const ms=[...mem.filter(c=>c.w!=null).sort((a,b)=>a.w-b.w),...mem.filter(c=>c.w==null)];
+  let s= ms.length? [ms[0],...con,...ms.slice(1),...col] : [...con,...col];
+  if(s.length&&s[0].tag==='XXXX'){ const k=s.findIndex(c=>c.tag!=='XXXX'); if(k>0) s=[s[k],...s.slice(0,k),...s.slice(k+1)]; }
+  return s.map(c=>c.tag); }
+function f5Des(j){ if(j.ref){ const m=String(j.des||'').match(/SD-(\d+)/); return m?m[1]:'REF'; } return String(j.dshort||String(j.des||'').slice(-4)); }
+function f5Diam(d){ const FR={'½':'1/2','⅝':'5/8','¾':'3/4','⅞':'7/8','⅛':'1/8','¼':'1/4','⅜':'3/8'}; const m=String(d).trim().match(/^(\d?)([½⅝¾⅞⅛¼⅜]?)"$/); if(!m) return String(d).trim(); return (m[1]+(m[1]&&m[2]?'.':'')+(FR[m[2]]||''))+'"'; }
+function f5FilaEixo(f,e){ f=String(f||'').trim(); e=String(e||'').trim(); if(!f||/^corte/i.test(f)) f='—'; return f.replace(/ a /g,'@')+' / '+e.replace(/ a /g,'@'); }
+// ---- TIPO_LIGACAO (coluna H): texto curto do que é cada peça – aprovado em 19/12/2026
+const F5CON=new Set(['chapa','tala','gusset','presilha']);
+const F5KW=[['chumbador','chumbador'],['coluneta','coluneta'],['pilarete','coluna'],['coluna','coluna'],['monovia','monovia'],['guarda-corpo','guarda-corpo'],['corrimão','guarda-corpo'],['escada','escada'],['contravent','contraventamento'],['diagonal','contraventamento'],['mão-francesa','mão-francesa'],['escora','escora'],['montante','montante'],['banzo','viga'],['viga','viga'],['perfil','perfil'],['gusset','gusset'],['presilha','presilha'],['tala','tala'],['chapa','chapa']];
+const F5DESC=[['COLUNETA','coluneta'],['COLUNA','coluna'],['MONOVIA','monovia'],['VIGA','viga'],['CONTRAV','contraventamento'],['CONTR','contraventamento'],['TALA','tala'],['PRESILHA','presilha'],['GUARDA','guarda-corpo'],['SUPORTE','suporte'],['MONTANTE','montante'],['ESCADA','escada'],['BATENTE','batente'],['PORT','portão'],['CANTONEIRA','cantoneira']];
+let F5IFC=null;
+function f5IfcReady(){ if(F5IFC) return true; let M=null; try{ M=M3; }catch(e){ return false; } if(!M||!M.instName) return false;
+  F5IFC={}; try{ const N=M.instName,T=M.instType, n=N?(N.length||Object.keys(N).length):0, cnt={};
+    for(let i=0;i<n;i++){ const k=N[i],t=T&&T[i]; if(!k||!t) continue; const m=/contravent/i.test(t)?'CONTRAVENTAMENTO':/^viga/i.test(t)?'VIGA':/^coluna/i.test(t)?'COLUNA':/^chapa/i.test(t)?'CHAPA':null; if(!m) continue; const c=cnt[k]=cnt[k]||{}; c[m]=(c[m]||0)+1; }
+    Object.entries(cnt).forEach(([k,c])=>{ F5IFC[k]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]; });
+    ((M.meta&&M.meta.missInfo)||[]).forEach(x=>{ if(x.mark&&!F5IFC[x.mark]) F5IFC[x.mark]=/contravent/i.test(x.tipo)?'CONTRAVENTAMENTO':String(x.tipo||'').toUpperCase(); }); }catch(e){}
+  return true; }
+function f5IfcTipo(tag){ return f5IfcReady()? (F5IFC[tag]||'') : ''; }
+function f5Kws(s){ s=s.toLowerCase(); const f=[]; F5KW.forEach(([k,v])=>{ let i=s.indexOf(k); while(i>=0){ f.push([i,v]); i=s.indexOf(k,i+1); } }); return f.sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+function f5Cls(tag,t,i,n,raw){
+  if(tag==='XXXX'){ for(const k of ['chumbador','presilha','gusset','tala','chapa']) if(t.includes(k)&&(k!=='presilha'||i>0)) return k; return t.includes('ns/fs')?'chapa':'?'; }
+  const m=raw.match(new RegExp(tag+'\\s*\\(([^)]*)\\)')); if(m){ const q=m[1].toLowerCase(); for(const k of ['presilha','gusset','tala','coluna']) if(q.includes(k)) return k; }
+  const mk=(typeof MARCAS!=='undefined'&&MARCAS)||{}; const d=(String(((mk[tag]||[])[1])||'')||f5IfcTipo(tag)).toUpperCase();
+  for(const [k,v] of F5DESC) if(d.includes(k)) return v;
+  if(d.includes('CHAPA')) return (t.includes('gusset')||t.includes('treliça'))?'gusset':t.includes('tala')?'tala':'chapa';
+  if(new RegExp('chapa\\s+'+tag).test(raw)) return 'chapa';
+  return (i>0&&i<n-1)?'chapa':'viga'; }
+function f5Tipo(seq,j){
+  const t=String(j.tipo||'').toLowerCase(), raw=String(j.tagj||''), toks=seq;
+  let c=toks.map((x,i)=>f5Cls(x,t,i,toks.length,raw));
+  if(t.includes('presilha')) c=c.map(v=>v==='chapa'?'presilha':v);
+  if(toks.length>=3&&toks[0]===toks[toks.length-1]&&toks[0]!=='XXXX'&&c[0]==='contraventamento'&&F5CON.has(c[1])&&!t.includes('cruzamento')) c[1]='presilha';
+  let mem=c.filter(v=>!F5CON.has(v)&&v!=='?'), con=c.filter(v=>F5CON.has(v));
+  if(!con.length) for(const k of ['gusset','tala','presilha']) if(t.includes(k)&&!t.includes('cantoneiras')){ con=[k]; break; }
+  const hint=f5Kws(t).filter(k=>!F5CON.has(k));
+  if(c.includes('chumbador')||mem.includes('chumbador')) return 'Base de coluna x chumbador'+(t.includes('manual')?' – aperto manual':'');
+  if(!mem.length) mem=hint.slice(0,2);
+  if(mem.length===1&&c.includes('?')){ const h=[...hint]; const p=h.indexOf(mem[0]); if(p>=0) h.splice(p,1); if(h.length) mem.push(h[0]); }
+  if(!mem.length){ if(t.includes('cruzamento')) return 'Cruzamento'+(con.length?' com '+con[0]:''); return con.length? con[0][0].toUpperCase()+con[0].slice(1)+' (peças sem TAG)':'Peças sem TAG no desenho'; }
+  if(mem.includes('coluna')&&mem[mem.length-1]!=='coluna') mem=[...mem.filter(m=>m!=='coluna'),'coluna'];
+  const m1=mem[0], m2=mem.length>1?mem[mem.length-1]:null; let s;
+  if(t.includes('cruzamento')&&!con.includes('presilha')) s='Cruzamento de '+m1+(con.length?' com '+con[0]:'');
+  else if(con.includes('presilha')&&(m2===null||m2===m1)) s=m1+' com presilha';
+  else if(t.includes('emenda')&&(m2===null||m2===m1)) s='Emenda de '+m1+(con.length?' com '+con[0]:'');
+  else if(t.includes('cruzamento')) s='Cruzamento de '+m1+(con.length?' com '+con[0]:'');
+  else if(m2===null) s=con.length? m1+' x '+con[0] : m1+' x peça sem TAG';
+  else if(m2===m1&&mem.length===2&&m1==='contraventamento'&&!con.length) s='Contraventamento x contraventamento';
+  else { s=m1+' x '+m2; if(con.length) s+=' com '+(con[0]==='chapa'?'chapa de ligação':con[0]); }
+  if(t.includes('manual')) s+=' – aperto manual';
+  return s[0].toUpperCase()+s.slice(1); }
+// ---- padrão F5 também na tela (lista, peça selecionada, celular) – aprovado em 21/12/2026
+const F5PROF=/\b(?:\d-)?(?:L|W|HP|WT|CS|CVS|VS|PS|UDC|U|C|PL|BPL|TUBO|RB)\s?\d+(?:[.,]\d+)?(?:\s*[x×]\s*[\d.,\/½¼¾⅜⅝⅞⅛]+)*"?/gi;
+const F5KWX=/\b(?:gussets?|chapas?|talas?|presilhas?|ns\/fs|cantoneiras?|cant\.|tabela|soldad[ao]s?)\b/gi;
+function f5Nota(j){ const out=[];
+  String(j.tagj||'').split(' / ').forEach(tok=>{ const m=String(tok).match(F5RX), tag=m&&!/\[3D/.test(tok)?m[0]:'';
+    let r=String(tok).replace(F5RX,' ').replace(F5PROF,' ').replace(F5KWX,' ').replace(/[()\[\]]/g,' ').replace(/\s[–-]\s/g,' ').replace(/^[\s–\-·,;:]+|[\s–\-·,;:]+$/g,'').replace(/\s{2,}/g,' ').trim();
+    if(r.length<3||!/[a-zà-ú]{2}/i.test(r)||/^(coluna|viga|contraventamento|diagonal|ligação|peça)$/i.test(r)) return;
+    out.push(tag? tag+': '+r : r); });
+  return [...new Set(out)].join(' · '); }
+function f5L(j){ f5IfcReady(); const k=j.tagj+'|'+j.tipo+'|'+(F5IFC?1:0);
+  if(j._f5&&j._f5k===k) return j._f5;
+  const seq=f5Seq(j), o={seq, C:seq.join(' / '), H:f5Tipo(seq,j), W:f5FilaEixo(j.fila,j.eixo), N:f5Nota(j)};
+  j._f5=o; j._f5k=k; j.lig5=o.C; j.tipo5=o.H; j.fe=o.W; return o; }
+function f5LigHTML(j,main){ return f5L(j).seq.map(t=>`<span class="${t==='XXXX'?'f5x':main&&t===main?'f5m':'f5t'}">${t}</span>`).join('<span class="f5s">/</span>'); }
+// ligação no padrão da planilha F5 (peça menor / chapa de ligação / peça maior) – 21/12/2026
+function tagTxt(j){ return f5L(j).C; }
 const TQ=new Map(TORQUE.map(a=>[a[0],{min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
 const TQN=new Map(TORQUE2.map(a=>[a[0],{min:a[2],max:a[3],kmin:a[4],kmax:a[5]}]));
 const tqT=j=>j&&j.tqn?TQN:TQ;  // reforço usa a tabela nova; o resto continua com a atual
@@ -783,7 +864,7 @@ function projOK(j){ if(PROJ===null) projBoot(); if(!PROJ) return true; return PR
 function filtered(){
   const q=F.q.trim().toUpperCase().split(/\s+/).filter(Boolean);
   return J.filter(j=>projOK(j)&&desHas(j,F.des)&&(!F.elev||j.elev===F.elev)&&(!F.fila||j.fila===F.fila)&&(!F.eixo||j.eixo===F.eixo)
-    &&(!F.st||(F.st==='cf'?isPend(j):F.st==='ne'?!!NE[j.item]:F.st==='ok'?!!INSP[j.item]:F.st==='ref'?isRef(j):F.st==='sub'?isSub(j):(!INSP[j.item]&&!NE[j.item]&&!isSub(j))))&&q.every(t=>/^1[12]\d\d[A-Z]$/.test(t)? markOK(j,t,q) : (/^\d+$/.test(t)&&j.item==+t)||j.q.includes(t)));
+    &&(!F.st||(F.st==='cf'?isPend(j):F.st==='ne'?!!NE[j.item]:F.st==='ok'?!!INSP[j.item]:F.st==='ref'?isRef(j):F.st==='sub'?isSub(j):(!INSP[j.item]&&!NE[j.item]&&!isSub(j))))&&q.every(t=>/^1[12]\d\d[A-Z]$/.test(t)? markOK(j,t,q) : (/^\d+$/.test(t)&&j.item==+t)||j.q.includes(t)||String(f5L(j).H).toUpperCase().includes(t)));
 }
 function renderList(){
   if(!$('#list')) return;
@@ -792,7 +873,7 @@ function renderList(){
   LIST=filtered(); const show=LIST.slice(0,page*40);
   $('#list').innerHTML = show.length? show.map(j=>{ const v=INSP[j.item];
     return `<button class="it${selMode?' selm':''}${SEL.has(j.item)?' chk':''}${selMode&&v?' dis':''}" data-i="${j.item}">${selMode?`<i class="cb">${SEL.has(j.item)?'✓':''}</i>`:''}<i class="st ${isSub(j)?'sub':v?'ok':NE[j.item]?'ne':isRef(j)?'ref':isMan(j)?'man':''}"></i><div class="m"><div class="t">${isSub(j)?SUBI:NE[j.item]?NEI:isPend(j)?TRI:CORR[j.item]?CHK:''}${esc(tagTxt(j))}</div>
-      <div class="s">${isRef(j)?REFB+' ':''}El. ${esc(j.elev)} · Fila ${esc(j.fila)} · Eixo ${esc(j.eixo)}${isRef(j)?'':' · Des. '+esc(j.ds)}</div>${isSub(j)?`<div class="s subl">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Não vai mais ser montada – substituída no projeto novo'}</div>`:j.sub===2?'<div class="s cfl">Parte dos parafusos mudou no projeto novo – conferir</div>':''}${isRef(j)&&j.nt?'<div class="s refl">TAG a confirmar (nome provisório do IFC)</div>':''}
+      <div class="s tp5">${esc(f5L(j).H)}</div><div class="s">${isRef(j)?REFB+' ':''}El. ${esc(j.elev)} · Fila / Eixo ${esc(f5L(j).W)}${isRef(j)?'':' · Des. '+esc(j.ds)}</div>${isSub(j)?`<div class="s subl">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Não vai mais ser montada – substituída no projeto novo'}</div>`:j.sub===2?'<div class="s cfl">Parte dos parafusos mudou no projeto novo – conferir</div>':''}${isRef(j)&&j.nt?'<div class="s refl">TAG a confirmar (nome provisório do IFC)</div>':''}
       <div class="s">${isMan(j)?'<span class="pill man">Aperto manual</span>':esc(pares(j).join(' + ')||'parafuso não definido')}${v?` · <span class="pill ok">Baixa ${dBR(v.d)}</span>`:''}</div>${NE[j.item]?`<div class="s nel">Não executada – justificada · ${esc(NE[j.item].nome||'')}</div>`:''}${isPend(j)?`<div class="s cfl">Conferir: ${esc(cfMot(j))}</div>`:CORR[j.item]?`<div class="s crl">${CORR[j.item].tipo==='corrigida'?'Corrigida':'Confirmada'} · ${esc(CORR[j.item].nome||'')} · ${dtBR(CORR[j.item].quando)}${CORR[j.item].tipo==='corrigida'&&CORR[j.item].ant&&CORR[j.item].ant.qtd!=j.qtd?` · ${esc(CORR[j.item].ant.qtd??'—')} → ${esc(j.qtd??'—')}`:''}</div>`:''}</div>
       <div class="q"><b>${j.qtd??'—'}</b>paraf.${(!isPend(j)&&!selMode)||(selMode&&!v)?`<span class="ed" data-ed="${j.item}" role="button" tabindex="0" aria-label="Corrigir ligação" title="Corrigir ligação">${PEN}</span>`:''}</div></button>`; }).join('') + (LIST.length>show.length?`<button class="more" id="more">Mostrar mais (${fmt(LIST.length-show.length)} restantes)</button>`:'')
     : `<div class="empty">Nenhuma junta com esses filtros.</div>`;
@@ -821,8 +902,7 @@ function renderJ(){ $('#sheet').dataset.mode='j';
   let head=`<div class="grab"></div><div class="hd"><h2>${esc(tagTxt(j))}</h2><button class="x" id="sx">×</button></div>
     <div class="big"><div><span>Parafusos</span><b>${j.qtd??'—'}</b></div><div><span>${man?'Aperto':'Torque (N·m)'}</span><b>${esc(tqTxt(j)||'—')}</b></div></div>
     <div class="kv"><div>Parafuso</div><div><b>${man?esc('Chumbador '+(j.diam||'')):esc(pares(j).join(' + ')||'não definido')}</b></div>
-      <div>Local</div><div>El. ${esc(j.elev)} · Fila ${esc(j.fila)} · Eixo ${esc(j.eixo)}</div><div>Desenho</div><div>${esc(j.des)}<br><span style="color:var(--muted)">${esc(j.vista)}</span></div>
-      <div>Ligação</div><div>${esc(j.tipo)}</div>${j.spec?`<div>Especif.</div><div>${esc(j.spec)}</div>`:''}${j.obs?`<div>Obs.</div><div>${esc(j.obs)}</div>`:''}</div>`;
+      <div>Tipo</div><div style="color:#C9B48A">${esc(f5L(j).H)}</div><div>Local</div><div>El. ${esc(j.elev)} · Fila / Eixo ${esc(f5L(j).W)}</div>${f5L(j).N?`<div>Onde fica</div><div>${esc(f5L(j).N)}</div>`:''}<div>Desenho</div><div>${esc(j.des)}<br><span style="color:var(--muted)">${esc(j.vista)}</span></div>${j.spec?`<div>Especif.</div><div>${esc(j.spec)}</div>`:''}${j.obs?`<div>Obs.</div><div>${esc(j.obs)}</div>`:''}</div>`;
   head+=cfHTML(j);
   if(isRef(j)) head+=`<div class="note" style="border-color:rgba(155,123,255,.5);color:#C4B2FF"><b>Reforço – projeto novo (IFC SD-00016 rev.1).</b> Torque pela mesma tabela do projeto antigo (CTE).${j.nt?' TAG ainda provisório: confirme pelo lápis de correção.':''}</div>`;
   if(j.sub===2) head+='<div class="note" style="border-color:rgba(245,179,66,.55);color:#F5B342"><b>Atenção:</b> parte dos parafusos desta junta mudou no projeto novo. Confira no desenho novo antes da baixa.</div>';
@@ -1149,7 +1229,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.19-0752'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.21-1310'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
