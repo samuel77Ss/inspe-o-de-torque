@@ -739,7 +739,7 @@ window.PFX&&window.PFX.dim(true);</script>
             <button class="btn" id="imp-json">Restaurar backup</button>
             <input type="file" id="file-json" accept=".json" hidden>
           </div>
-          <p class="muted" style="margin:10px 0 0;font-size:12.5px"><b>Padrão 0415-F5:</b> aba Plan1 com as colunas A–AD na ordem do modelo de importação (ligação = peça menor / chapa de ligação / peça maior; peça sem TAG no desenho = XXXX; fila / eixo na coluna W) e, depois da AD, as colunas do INDUX (status, data, inspetor, nº do relatório, torquímetro, torque, resultado). Marque “só colunas A–AD” se o outro sistema não aceitar colunas a mais.</p>
+          <p class="muted" style="margin:10px 0 0;font-size:12.5px"><b>Padrão 0415-F5:</b> aba Plan1 com as colunas A–AD na ordem do modelo de importação (ligação = peça menor / chapa de ligação / peça maior; peça sem TAG no desenho = XXXX; fila / eixo na coluna W; tipo de ligação na coluna H) e, depois da AD, só o necessário do INDUX (item, comprimento do parafuso, status, data, inspetor, nº do relatório, torquímetro, resultado), mais a aba Resumo. É a planilha padrão. A “planilha atualizada” fica como backup para o Restaurar backup. Marque “só colunas A–AD” se o outro sistema não aceitar colunas a mais.</p>
           <p class="muted" style="margin:10px 0 0;font-size:12.5px">A planilha exportada sai no mesmo formato do mapeamento (colunas A–O de base + colunas de inspeção P–U) e com a aba Resumo.</p>
         </div>
         <div class="card">
@@ -3247,22 +3247,65 @@ function f5Seq(j){ const cl=String(j.tagj||'').split(' / ').map(f5Classe);
 function f5Des(j){ if(j.ref){ const m=String(j.des||'').match(/SD-(\d+)/); return m?m[1]:'REF'; } return String(j.dshort||String(j.des||'').slice(-4)); }
 function f5Diam(d){ const FR={'½':'1/2','⅝':'5/8','¾':'3/4','⅞':'7/8','⅛':'1/8','¼':'1/4','⅜':'3/8'}; const m=String(d).trim().match(/^(\d?)([½⅝¾⅞⅛¼⅜]?)"$/); if(!m) return String(d).trim(); return (m[1]+(m[1]&&m[2]?'.':'')+(FR[m[2]]||''))+'"'; }
 function f5FilaEixo(f,e){ f=String(f||'').trim(); e=String(e||'').trim(); if(!f||/^corte/i.test(f)) f='—'; return f.replace(/ a /g,'@')+' / '+e.replace(/ a /g,'@'); }
+// ---- TIPO_LIGACAO (coluna H): texto curto do que é cada peça – aprovado em 19/12/2026
+const F5CON=new Set(['chapa','tala','gusset','presilha']);
+const F5KW=[['chumbador','chumbador'],['coluneta','coluneta'],['pilarete','coluna'],['coluna','coluna'],['monovia','monovia'],['guarda-corpo','guarda-corpo'],['corrimão','guarda-corpo'],['escada','escada'],['contravent','contraventamento'],['diagonal','contraventamento'],['mão-francesa','mão-francesa'],['escora','escora'],['montante','montante'],['banzo','viga'],['viga','viga'],['perfil','perfil'],['gusset','gusset'],['presilha','presilha'],['tala','tala'],['chapa','chapa']];
+const F5DESC=[['COLUNETA','coluneta'],['COLUNA','coluna'],['MONOVIA','monovia'],['VIGA','viga'],['CONTRAV','contraventamento'],['CONTR','contraventamento'],['TALA','tala'],['PRESILHA','presilha'],['GUARDA','guarda-corpo'],['SUPORTE','suporte'],['MONTANTE','montante'],['ESCADA','escada'],['BATENTE','batente'],['PORT','portão'],['CANTONEIRA','cantoneira']];
+let F5IFC=null;
+function f5IfcTipo(tag){ if(!F5IFC){ F5IFC={}; try{ const N=M3.instName,T=M3.instType, n=N?(N.length||Object.keys(N).length):0, cnt={};
+    for(let i=0;i<n;i++){ const k=N[i],t=T&&T[i]; if(!k||!t) continue; const m=/contravent/i.test(t)?'CONTRAVENTAMENTO':/^viga/i.test(t)?'VIGA':/^coluna/i.test(t)?'COLUNA':/^chapa/i.test(t)?'CHAPA':null; if(!m) continue; const c=cnt[k]=cnt[k]||{}; c[m]=(c[m]||0)+1; }
+    Object.entries(cnt).forEach(([k,c])=>{ F5IFC[k]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]; });
+    ((M3.meta&&M3.meta.missInfo)||[]).forEach(x=>{ if(x.mark&&!F5IFC[x.mark]) F5IFC[x.mark]=/contravent/i.test(x.tipo)?'CONTRAVENTAMENTO':String(x.tipo||'').toUpperCase(); }); }catch(e){} }
+  return F5IFC[tag]||''; }
+function f5Kws(s){ s=s.toLowerCase(); const f=[]; F5KW.forEach(([k,v])=>{ let i=s.indexOf(k); while(i>=0){ f.push([i,v]); i=s.indexOf(k,i+1); } }); return f.sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+function f5Cls(tag,t,i,n,raw){
+  if(tag==='XXXX'){ for(const k of ['chumbador','presilha','gusset','tala','chapa']) if(t.includes(k)&&(k!=='presilha'||i>0)) return k; return t.includes('ns/fs')?'chapa':'?'; }
+  const m=raw.match(new RegExp(tag+'\\s*\\(([^)]*)\\)')); if(m){ const q=m[1].toLowerCase(); for(const k of ['presilha','gusset','tala','coluna']) if(q.includes(k)) return k; }
+  const mk=(typeof MARCAS!=='undefined'&&MARCAS)||{}; const d=(String(((mk[tag]||[])[1])||'')||f5IfcTipo(tag)).toUpperCase();
+  for(const [k,v] of F5DESC) if(d.includes(k)) return v;
+  if(d.includes('CHAPA')) return (t.includes('gusset')||t.includes('treliça'))?'gusset':t.includes('tala')?'tala':'chapa';
+  if(new RegExp('chapa\\s+'+tag).test(raw)) return 'chapa';
+  return (i>0&&i<n-1)?'chapa':'viga'; }
+function f5Tipo(seq,j){
+  const t=String(j.tipo||'').toLowerCase(), raw=String(j.tagj||''), toks=seq;
+  let c=toks.map((x,i)=>f5Cls(x,t,i,toks.length,raw));
+  if(t.includes('presilha')) c=c.map(v=>v==='chapa'?'presilha':v);
+  if(toks.length>=3&&toks[0]===toks[toks.length-1]&&toks[0]!=='XXXX'&&c[0]==='contraventamento'&&F5CON.has(c[1])) c[1]='presilha';
+  let mem=c.filter(v=>!F5CON.has(v)&&v!=='?'), con=c.filter(v=>F5CON.has(v));
+  if(!con.length) for(const k of ['gusset','tala','presilha']) if(t.includes(k)&&!t.includes('cantoneiras')){ con=[k]; break; }
+  const hint=f5Kws(t).filter(k=>!F5CON.has(k));
+  if(c.includes('chumbador')||mem.includes('chumbador')) return 'Base de coluna x chumbador'+(t.includes('manual')?' – aperto manual':'');
+  if(!mem.length) mem=hint.slice(0,2);
+  if(mem.length===1&&c.includes('?')){ const h=[...hint]; const p=h.indexOf(mem[0]); if(p>=0) h.splice(p,1); if(h.length) mem.push(h[0]); }
+  if(!mem.length){ if(t.includes('cruzamento')) return 'Cruzamento'+(con.length?' com '+con[0]:''); return con.length? con[0][0].toUpperCase()+con[0].slice(1)+' (peças sem TAG)':'Peças sem TAG no desenho'; }
+  if(mem.includes('coluna')&&mem[mem.length-1]!=='coluna') mem=[...mem.filter(m=>m!=='coluna'),'coluna'];
+  const m1=mem[0], m2=mem.length>1?mem[mem.length-1]:null; let s;
+  if(con.includes('presilha')&&(m2===null||m2===m1)) s=m1+' com presilha';
+  else if(t.includes('emenda')&&(m2===null||m2===m1)) s='Emenda de '+m1+(con.length?' com '+con[0]:'');
+  else if(t.includes('cruzamento')) s='Cruzamento de '+m1+(con.length?' com '+con[0]:'');
+  else if(m2===null) s=con.length? m1+' x '+con[0] : m1+' x peça sem TAG';
+  else if(m2===m1&&mem.length===2&&m1==='contraventamento'&&!con.length) s='Contraventamento x contraventamento';
+  else { s=m1+' x '+m2; if(con.length) s+=' com '+(con[0]==='chapa'?'chapa de ligação':con[0]); }
+  if(t.includes('manual')) s+=' – aperto manual';
+  return s[0].toUpperCase()+s.slice(1); }
 async function exportF5(soImp){
   const base=J.filter(j=>!isSub(j));
   const L=base.map(j=>{ const seq=f5Seq(j), ds=diams(j), tq=isMan(j)?[]:ds.map(d=>{ const t=tqT(j).get(d); return t?t.max:null; }).filter(x=>x!=null);
     const N=tq.length? (new Set(tq).size===1? tq[0] : tq.join(' / ')) : null; const cd=f5Des(j);
-    return {j,seq,A:seq[0]+'-'+cd,C:seq.join(' / '),N,J:ds.map(f5Diam).join(' / '),U:j.elev?'EL. '+j.elev:'',W:f5FilaEixo(j.fila,j.eixo),cd,
+    return {j,seq,A:seq[0]+'-'+cd,C:seq.join(' / '),H:f5Tipo(seq,j),N,J:ds.map(f5Diam).join(' / '),U:j.elev?'EL. '+j.elev:'',W:f5FilaEixo(j.fila,j.eixo),cd,
       k:[j.ref?1:0,String(cd).padStart(5,'0'),seq[0],seq.join(' / ')].join('|')}; }).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
   const HDR=['DESENHO_FABRICACAO_1','DESENHO_FABRICACAO_2','CODIGO','EXECUCAO','CLASSE_INSPECAO','ESPECIFICACAO_MATERIAL_BASE_1','ESPECIFICACAO_MATERIAL_BASE_2','TIPO_LIGACAO','QTD_ESTOJO','DIAMETRO_ESTOJO','MATERIAL_PARAFUSO','PARAFUSO_PADRAO','TORQUE_TENSIONAMENTO','TORQUE_PROJETO','TORQUE_APERTO_ETAPA_1','TORQUE_APERTO_ETAPA_2','TORQUE_APERTO_ETAPA_3','TORQUE_APERTO_ETAPA_4','UNID_MEDIDA','TAG','PLAQUETA','ALTO_FATOR_RELAXAMENTO','TEXTO_1','TEXTO_2','TEXTO_3','ATIVO_1','ATIVO_2','ATIVO_3','EXT_TXT_EXTESAO2','EXT_TXT_JUNCAO'];
-  const EXT=soImp?[]:['ITEM_INDUX','DESENHO_MONTAGEM','STATUS','DATA_BAIXA','INSPETOR','N_RELATORIO','TORQUIMETRO','TORQUE_APLICADO_NM','RESULTADO'];
-  const rows=[{h:36,c:[...HDR.map(h=>[h,'hd']),...EXT.map(h=>[h,'hdI'])]}];
+  const EXT=soImp?[]:['ITEM','COMPRIMENTO PARAFUSO','STATUS','DATA DA BAIXA','INSPETOR','Nº RELATÓRIO','TORQUÍMETRO','RESULTADO'];
+  const UNUSED=new Set([11,14,15,17,21,23,24,25,26,27,28]);
+  const rows=[{h:36,c:[...HDR.map((h,i)=>[h,UNUSED.has(i)?'hdN':'hd']),...EXT.map(h=>[h,'hdI'])]}];
   L.forEach((x,k)=>{ const z=k%2?'z':'', j=x.j, v=S.insp[j.item], ne=!v&&NE[j.item];
-    const c=[[x.A,'t'+z],[x.A,'t'+z],[x.C,'t'+z],['MNT','c'+z],[1,'n'+z],['ASTM A572 GR.50','c'+z],['ASTM A572 GR.50','c'+z],[null,'c'+z],[j.qtd??null,'n'+z],[x.J,'c'+z],['A325','c'+z],[null,'c'+z],['T','c'+z],[x.N,'n'+z],[null,'c'+z],[null,'c'+z],[x.N,'n'+z],[null,'c'+z],['N.m','c'+z],[x.C,'t'+z],[x.U,'c'+z],[null,'c'+z],[x.W,'t'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[x.C,'t'+z]];
-    if(!soImp){ const tms=v?[v.tm,v.tm2].filter(Boolean).join(' / '):'';
-      c.push([j.item,'n'+z],[x.cd,'c'+z],[v?'Baixa feita':ne?'Não executada':'Pendente', v?'ok':ne?'bad':'pd'],[v&&v.d?xSerial(v.d):null,'d'+z],[v?(v.i||''):'','c'+z],[v&&v.r?relNumTxt(v.r):'','c'+z],[tms,'c'+z],[v&&v.tq!=null&&v.tq!==''?Number(v.tq)||v.tq:null,'n'+z],[v?(v.t||''):'', !v?'c'+z: isRep(v)?'bad':'ok']); }
+    const c=[[x.A,'t'+z],[x.A,'t'+z],[x.C,'t'+z],['MNT','c'+z],[1,'n'+z],['ASTM A572 GR.50','c'+z],['ASTM A572 GR.50','c'+z],[x.H,'t'+z],[j.qtd??null,'n'+z],[x.J,'c'+z],['A325','c'+z],[null,'c'+z],['T','c'+z],[x.N,'n'+z],[null,'c'+z],[null,'c'+z],[x.N,'n'+z],[null,'c'+z],['N.m','c'+z],[x.C,'t'+z],[x.U,'c'+z],[null,'c'+z],[x.W,'t'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[null,'c'+z],[x.C,'t'+z]];
+    UNUSED.forEach(i=>{ c[i]=[c[i][0],'e']; });
+    if(!soImp){ const tms=v?[v.tm,v.tm2].filter(Boolean).join(' / '):'', cp=String(j.comp||'').replace(/—/g,'').trim();
+      c.push([j.item,'n'+z],[cp||null,'c'+z],[v?'Baixa feita':ne?'Não executada':'Pendente', v?'ok':ne?'bad':'pd'],[v&&v.d?xSerial(v.d):null,'d'+z],[v?(v.i||''):'','c'+z],[v&&v.r?relNumTxt(v.r):'','c'+z],[tms,'c'+z],[v?(v.t||''):'', !v?'c'+z: isRep(v)?'bad':'ok']); }
     rows.push({h:18,c}); });
   const NC=HDR.length+EXT.length, last=colL(NC-1);
-  const cw=[22,22,34,11,17,30,30,14,13,17,18,16,22,16,22,22,22,22,12,34,16,23,22,9,9,9,9,9,18,34,12,18,14,13,22,17,16,20,13];
+  const cw=[16,16,30,9,9,17,17,36,9,11,10,5,11,10,5,5,11,5,8,30,15,5,14,5,5,5,5,5,5,30,8,13,13,12,18,16,13,12];
   const sheets=[{name:'Plan1',tab:'1F2328',cols:cw.slice(0,NC),rows,freeze:{r:1,c:1},filter:`A1:${last}${rows.length}`,land:1}];
   if(!soImp){ const quando=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}), nome=(((CWA.list||[]).find(c=>c.id===CWA.id)||{}).nome||'');
     const feitas=L.filter(x=>S.insp[x.j.item]).length;
@@ -3273,20 +3316,6 @@ async function exportF5(soImp){
     let T=[0,0,0,0], RS=new Set(), k=0; g.forEach((e,key)=>{ const z=k++%2?'z':''; r2.push({h:18,c:[[key,'t'+z],[e[0],'n'+z],[e[1],'n'+z],[e[0]-e[1],'n'+z],[e[0]?e[1]/e[0]:0,'p'+z],[e[2],'n'+z],[e[3],'n'+z],[e[4].size,'n'+z]]}); T[0]+=e[0];T[1]+=e[1];T[2]+=e[2];T[3]+=e[3]; e[4].forEach(r=>RS.add(r)); });
     r2.push({h:22,c:[['TOTAL','totT'],[T[0],'totN'],[T[1],'totN'],[T[0]-T[1],'totN'],[T[0]?T[1]/T[0]:0,'totP'],[T[2],'totN'],[T[3],'totN'],[RS.size,'totN']]});
     sheets.push({name:'Resumo',tab:'8C6A3C',cols:[24,15,13,13,14,13,18,17],rows:r2,merges:['A1:H1','A2:H2'],freeze:{r:3},land:1});
-    // relatórios
-    const rel=new Map(); L.forEach(x=>{ const v=S.insp[x.j.item]; if(!v||!v.r) return; if(!rel.has(v.r)) rel.set(v.r,[v.d||'',v.i||'',0,0,new Set()]); const e=rel.get(v.r); e[2]++; e[3]+=x.j.qtd||0; e[4].add(x.j.ref?'Reforço':x.cd); });
-    const semRel=L.filter(x=>S.insp[x.j.item]&&!S.insp[x.j.item].r).length;
-    const r3=[{h:34,c:pad2([`RELATÓRIOS DE TORQUEAMENTO (447.QUA.FP-69) – CWA ${CWA.id}`],'title',6)},{h:22,c:pad2([`${rel.size} relatórios gerados  ·  ${fmt(semRel)} baixas ainda sem relatório`],'sub',6)},{h:36,c:['Nº RELATÓRIO','DATA','INSPETOR','LIGAÇÕES','PARAFUSOS','DESENHOS'].map(h=>[h,'hd'])}];
-    [...rel.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR',{numeric:true})).forEach(([n,e],i)=>{ const z=i%2?'z':''; r3.push({h:18,c:[[relNumTxt(n),'c'+z],[e[0]?xSerial(e[0]):null,'d'+z],[e[1],'t'+z],[e[2],'n'+z],[e[3],'n'+z],[[...e[4]].sort().join(', '),'t'+z]]}); });
-    sheets.push({name:'Relatórios FP-69',tab:'2E3238',cols:[17,13,24,11,12,60],rows:r3,merges:['A1:F1','A2:F2'],freeze:{r:3},filter:`A3:F${r3.length}`,land:1});
-    // torquímetros
-    const r4=[{h:34,c:pad2(['CADASTRO DE TORQUÍMETROS'],'title',10)},{h:22,c:pad2([`${fmt(S.tm.length)} instrumentos  ·  situação em ${dBR(today())}`],'sub',10)},{h:36,c:['Nº INSTRUMENTO','DESCRIÇÃO','ESCALA','RESOLUÇÃO','FABRICANTE','MODELO','DATA DA CALIBRAÇÃO','VALIDADE','Nº CERTIFICADO','SITUAÇÃO'].map(h=>[h,'hd'])}];
-    S.tm.forEach((t,i)=>{ const z=i%2?'z':'', st=tmSit(t); r4.push({h:18,c:[[t.n,'b'+z],[t.desc,'t'+z],[escTxt(t),'c'+z],[t.res,'c'+z],[t.fab,'c'+z],[t.mod,'c'+z],[xSerial(t.cal),'d'+z],[xSerial(t.val),'d'+z],[t.cert,'c'+z],[st.txt,/venc/i.test(st.txt)?'pd':'ok']]}); });
-    sheets.push({name:'Torquímetros',tab:'2E3238',cols:[16,30,16,11,13,13,15,13,16,20],rows:r4,merges:['A1:J1','A2:J2'],freeze:{r:3},land:1});
-    // tabela de torque
-    const r5=[{h:34,c:pad2(['TABELA 03 – TORQUE PARA PARAFUSOS ASTM A-325'],'title',4)},{h:22,c:pad2(['Valores de referência usados na baixa e nas colunas N e Q'],'sub',4)},{h:30,c:['DIÂMETRO','BITOLA (ROSCA)','TORQUE (N·m)','TORQUE (kgf·m)'].map(h=>[h,'hd'])}];
-    TORQUE_TAB.forEach((a,i)=>{ const z=i%2?'z':''; r5.push({h:18,c:[[f5Diam(a[0]),'b'+z],[a[1],'c'+z],[a[2]+' a '+a[3],'c'+z],[a[4]+' a '+a[5],'c'+z]]}); });
-    sheets.push({name:'Tabela de Torque',tab:'5B6370',cols:[14,18,18,18],rows:r5,merges:['A1:D1','A2:D2']});
   }
   await xsBook(sheets,`0415-F5 - CWA${CWA.id}-DM-JUNTAS_IMP_${stamp()}.xlsx`);
   toast(soImp?'Planilha de importação (só A–AD) exportada.':'Planilha de importação exportada.');
@@ -3655,8 +3684,8 @@ async function zipZ(files){
 }
 // estilos: [fonte, preenchimento, borda, alinhamento, formato]
 const XS=(()=>{
-  const fonts=[ ['Arial',10,0,'1F2328'], ['Arial',15,1,'FFFFFF'], ['Arial',9,0,'5B6370',1], ['Arial',9,1,'FFFFFF'], ['Arial',10,1,'1E7A46'], ['Arial',10,1,'B86E22'], ['Arial',10,1,'B83A36'], ['Arial',10,1,'1F2328'], ['Arial',11,1,'1F2328'], ['Arial',10,0,'5B6370'] ];
-  const fills=['none','gray125','1F2328','2E3238','8C6A3C','F6F7F9','E3F3EA','FBEBDD','F9E3E2','E9EBEE','FFFFFF'];
+  const fonts=[ ['Arial',10,0,'1F2328'], ['Arial',15,1,'FFFFFF'], ['Arial',9,0,'5B6370',1], ['Arial',9,1,'FFFFFF'], ['Arial',10,1,'1E7A46'], ['Arial',10,1,'B86E22'], ['Arial',10,1,'B83A36'], ['Arial',10,1,'1F2328'], ['Arial',11,1,'1F2328'], ['Arial',10,0,'5B6370'], ['Arial',9,1,'AEB4BB'] ];
+  const fills=['none','gray125','1F2328','2E3238','8C6A3C','F6F7F9','E3F3EA','FBEBDD','F9E3E2','E9EBEE','FFFFFF','4A4F56'];
   const borders=[null,'D5D9DF','8A929D'];
   const S={}; const xf=[]; const add=(k,f,fi,b,al,fmt)=>{ S[k]=xf.length; xf.push({f,fi,b,al,fmt}); };
   add('def',0,0,0,null,0);
@@ -3664,6 +3693,8 @@ const XS=(()=>{
   add('sub',2,5,0,{h:'left',v:'center',ind:1},0);
   add('hd',3,3,2,{h:'center',v:'center',w:1},0);
   add('hdI',3,4,2,{h:'center',v:'center',w:1},0);
+  add('hdN',10,11,2,{h:'center',v:'center',w:1},0);
+  add('e',0,9,1,{h:'center',v:'center'},0);
   ['','z'].forEach(z=>{ const fi=z?5:10;
     add('t'+z,0,fi,1,{h:'left',v:'center'},0);
     add('c'+z,0,fi,1,{h:'center',v:'center'},0);
@@ -4888,7 +4919,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.18-1427'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.19-0752'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
