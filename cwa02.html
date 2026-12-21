@@ -168,6 +168,8 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;cursor:point
 .pill svg{width:13px;height:13px}
 .muted{color:var(--muted)}
 .tag{font-weight:650}
+.f5t{font-weight:700;color:var(--ink,#F1F3F5)}.f5m{font-weight:700;color:#E2C99A}.f5x{font-weight:700;color:#7D858F}.f5s{color:#5B636D;margin:0 4px;font-weight:400}.tp5{color:#C9B48A}.tagbig .f5x{color:#7D858F}.tagbig .f5s{color:var(--muted,#8A93A3);font-weight:400;margin:0 6px;font-size:.8em}
+[data-theme=light] .f5m{color:#9A6A1E}[data-theme=light] .tp5{color:#7A5A20}
 .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;color:var(--muted);font-size:13px}
 /* painel lateral da conexão */
 .det{position:sticky;top:96px;display:grid;gap:12px}
@@ -666,7 +668,7 @@ window.PFX&&window.PFX.dim(true);</script>
             </div>
           </div>
           <div id="wchip"></div>
-          <div class="wtable"><table><thead><tr><th class="nosort">Elemento</th><th class="nosort">Ligação</th><th class="nosort">Local</th><th class="nosort">Parafuso</th><th class="nosort">Torque (N·m)</th><th class="nosort">Status</th><th class="nosort">Data</th><th class="nosort c">Ver</th></tr></thead><tbody id="wbody"></tbody></table></div>
+          <div class="wtable"><table><thead><tr><th class="nosort">Ligação (TAGs)</th><th class="nosort">Tipo de ligação</th><th class="nosort">Fila / Eixo</th><th class="nosort">Parafuso</th><th class="nosort">Torque (N·m)</th><th class="nosort">Status</th><th class="nosort">Data</th><th class="nosort c">Ver</th></tr></thead><tbody id="wbody"></tbody></table></div>
           <div class="pager" style="padding:0 14px 12px"><span id="wpg"></span><button class="btn sm" id="wprev">‹</button><button class="btn sm" id="wnext">›</button></div>
         </div>
       </div>
@@ -2869,6 +2871,7 @@ const torqueTxt = (j,k)=> isMan(j)? 'Aperto manual' : diams(j).map(d=>{const t=t
 const pares = j=>{ const a=String(j.diam||'').split(' / '), b=String(j.comp||'').split(' / '); return a.map((d,i)=>d? ((b[i]==='—')? d+' (chumbador)' : d+' x '+(b[i]||'?')):'').filter(Boolean); };
 const J = BASE.map((r,i)=>{const o={item:i+1}; COLS.forEach((k,j)=>o[k]=r[j]); o.qtd = (o.qtd===''||o.qtd==null)?null:Number(o.qtd); o.sub=+o.sub||0; o.ref=+o.ref||0; o.tqn=+o.tqn||0; o.nt=+o.nt||0; o.dshort=o.ref?'Reforço':String(o.des).slice(-4); o.tagj=o.tagj||(o.peca+' / '+o.lig); o.dref=o.dref||''; return o;}).filter(o=>!o.rep);
 // TAG / junção padronizado: 1º a peça da baixa, depois talas/gussets, por último o apoio; o TAG pesquisado vai para a frente
+function wsMainTag(j){ const m=String(tagMain(j,wsW())||'').match(F5RX); return m?m[0]:''; }
 function wsW(){ return (WS.words&&WS.words.length)? WS.words : (WS.pickWord? [String(WS.pickWord).toLowerCase()] : []); }
 function tagToks(j,words){ let t=String(j.tagj).split(' / '); if(words&&words.length){ const k=t.findIndex(x=>words.some(w=>w.length>=3&&x.toLowerCase().includes(w))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; } return t; }
 const tagMain=(j,w)=>tagToks(j,w)[0], tagRest=(j,w)=>tagToks(j,w).slice(1).join(' / ')||'—', tagAll=j=>j.tagj;
@@ -2887,7 +2890,7 @@ applyCorr();
 // Junta sem marca na peça principal (ex.: TAG não legível) aceita a marca em qualquer posição.
 function markOK(j,w,ws){ return String(j.tagj).toLowerCase().includes(w); }
 const CIPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
-function openNE(it){ const j=byItem.get(it); closeM(); $('#ne-info').innerHTML=`Item <b>${it}</b> · ${esc(j.tagj)}<br>El. ${esc(j.elev)} · Fila ${esc(j.fila)} · Eixo ${esc(j.eixo)}`; $('#ne-mot').value=''; openM('#m-ne');
+function openNE(it){ const j=byItem.get(it); closeM(); $('#ne-info').innerHTML=`Item <b>${it}</b> · ${esc(f5L(j).C)}<br>El. ${esc(j.elev)} · Fila / Eixo ${esc(f5L(j).W)}`; $('#ne-mot').value=''; openM('#m-ne');
   $('#ne-go').onclick=async()=>{ const m=$('#ne-mot').value.trim(); if(m.length<5){ $('#ne-mot').focus(); return toast('Descreva o motivo da não execução.'); }
     try{ await CLOUD.setNE(it,m,'escritorio'); NE[it]={motivo:m,nome:CLOUD.user?CLOUD.user.nome:'',quando:new Date().toISOString()}; closeM(); refresh(); toast('Junta marcada como não executada – justificada.'); }catch(e){ toast('Não foi possível salvar: '+(e.code||e.message)); } }; }
 window.openNE=openNE;
@@ -2982,7 +2985,7 @@ function renderPainel(){
   const others = group('elev').filter(g=>!/^\d{3},\d{3}$/.test(g.k)).reduce((a,g)=>({k:'Outras / intermediárias',t:a.t+g.t,ok:a.ok+g.ok}),{t:0,ok:0});
   $('#p-elev').innerHTML = el.map(g=>progRow('El. '+g.k,g,'elev|'+g.k)).join('') + (others.t? progRow(others.k,others,''):'');
   const last = Object.entries(S.insp).filter(([it])=>byItem.get(+it)).sort((a,b)=>(b[1].at||'').localeCompare(a[1].at||'')).slice(0,8);
-  $('#p-last').innerHTML = last.length? last.map(([it,v])=>{const j=byItem.get(+it); return `<div class="prog" style="grid-template-columns:1fr auto;cursor:default"><div><span class="tag">${esc(tagMain(j))}</span> <span class="muted">/ ${esc(j.lig)}</span><br><span class="muted" style="font-size:12px">${esc(j.dshort)} · ${esc(j.vista)}</span></div><div class="num">${dBR(v.d)}<br>${esc(v.i||'')}</div></div>`}).join('') : '<div class="empty" style="padding:18px">Nenhuma inspeção lançada ainda.</div>';
+  $('#p-last').innerHTML = last.length? last.map(([it,v])=>{const j=byItem.get(+it); return `<div class="prog" style="grid-template-columns:1fr auto;cursor:default"><div><span class="tag">${f5LigHTML(j)}</span><br><span class="muted" style="font-size:12px">${esc(f5L(j).H)} · ${esc(j.dshort)}</span></div><div class="num">${dBR(v.d)}<br>${esc(v.i||'')}</div></div>`}).join('') : '<div class="empty" style="padding:18px">Nenhuma inspeção lançada ainda.</div>';
   document.querySelectorAll('#p-des .prog,#p-elev .prog').forEach(r=>r.onclick=()=>{ const [k,v]=(r.dataset.k||'').split('|'); if(!k) return; resetFilters(); if(k==='des') $('#f-des').value=v; else $('#f-elev').value=v; page=0; go('juntas'); });
 }
 
@@ -3004,12 +3007,13 @@ function refreshDependent(){
 }
 function resetFilters(){ $('#q').value=''; ['#f-des','#f-status','#f-qtd','#f-diam'].forEach(s=>$(s).value=''); refreshDependent(); ['#f-vista','#f-elev','#f-fila'].forEach(s=>$(s).value=''); }
 function applyFilters(){
+  J.forEach(f5L);
   const q=$('#q').value.trim().toLowerCase(), d=$('#f-des').value, v=$('#f-vista').value, e=$('#f-elev').value, f=$('#f-fila').value, s=$('#f-status').value, qd=$('#f-qtd').value, bd=$('#f-diam').value;
   const words=q? q.split(/\s+/):[];
   filtered = J.filter(j=>{
     if(d&&!desHas(j,d)) return false; if(v&&j.vista!==v) return false; if(e&&j.elev!==e) return false; if(f&&j.fila!==f) return false;
     if(s==='__cf'){ if(!isPend(j)) return false; } else if(s==='__corr'){ if(!CORR[j.item]) return false; } else if(s==='__ref'){ if(!isRef(j)) return false; } else if(s==='__nt'){ if(!(isRef(j)&&j.nt)) return false; } else if(s==='__sub2'){ if(j.sub!==2) return false; } else if(s==='Pendente'){ if(st(j)!=='Pendente') return false; } else if(s&&st(j)!==s) return false; if(qd==='def'&&!j.qtd) return false; if(qd==='nd'&&j.qtd) return false; if(bd==='__sem'){ if(j.diam) return false; } else if(bd&&!diams(j).includes(bd)) return false;
-    if(words.length){ const hay=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.vista+' '+j.dshort+' '+j.item+' '+desOf(j).map(desLbl).join(' ')).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||hay.includes(w))) return false; }
+    if(words.length){ const hay=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.tipo5+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.vista+' '+j.dshort+' '+j.item+' '+desOf(j).map(desLbl).join(' ')).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||hay.includes(w))) return false; }
     return true;
   });
   const k=sortK;
@@ -3020,7 +3024,7 @@ $('#f-des').addEventListener('input',()=>{refreshDependent();page=0;renderTable(
 $('#clear').onclick=()=>{resetFilters();page=0;renderTable();};
 
 // ---------- tabela ----------
-const HEAD=[['sel','',1],['item','Item'],['dshort','Des.'],['vista','Vista'],['elev','Elevação'],['fila','Fila'],['eixo','Eixo'],['peca','TAG (peça da baixa)'],['lig','Ligação com'],['tipo','Tipo de ligação'],['qtd','Parafusos'],['diam','Bitola (Ø x compr.)'],['tq','Torque (N·m)',1],['status','Status'],['insp','Inspeção',1]];
+const HEAD=[['sel','',1],['item','Item'],['dshort','Des.'],['elev','Elevação'],['fe','Fila / Eixo'],['lig5','Ligação (TAGs)'],['tipo5','Tipo de ligação'],['qtd','Parafusos'],['diam','Bitola (Ø x compr.)'],['tq','Torque (N·m)',1],['status','Status'],['insp','Inspeção',1]];
 function renderHead(){ $('#thead').innerHTML=HEAD.map(([k,l,ns])=>`<th class="${ns?'nosort':''} ${k==='qtd'||k==='status'||k==='item'||k==='sel'?'c':''}" data-k="${k}">${k==='sel'?'<input type="checkbox" id="chkall" title="Selecionar todos os filtrados">':esc(l)}${!ns&&sortK===k?`<span class="ar">${sortD>0?'▲':'▼'}</span>`:''}</th>`).join('');
   document.querySelectorAll('#thead th').forEach(th=>{ if(th.classList.contains('nosort')) return; th.onclick=()=>{ const k=th.dataset.k; if(sortK===k) sortD*=-1; else {sortK=k; sortD=1;} renderTable(); }; });
   const ca=$('#chkall'); ca.checked = filtered.length>0 && filtered.every(j=>sel.has(j.item)); ca.onclick=e=>{ e.stopPropagation(); if(ca.checked) filtered.forEach(j=>sel.add(j.item)); else filtered.forEach(j=>sel.delete(j.item)); renderTable(); };
@@ -3032,12 +3036,12 @@ function renderTable(){
   $('#tbody').innerHTML = rows.length? rows.map(j=>{ const v=S.insp[j.item]; const s=isSub(j)?`<span class="pill sub" title="Ligação não existe mais no projeto novo (IFC SD-00016 rev.1)">${v?'Montada (proj. antigo) – substituída':'Substituída – não montar'}</span>`:v?'<span class="pill ok">Inspecionado</span>':NE[j.item]?`<span class="pill ne" title="${esc(NE[j.item].motivo)}">Não executada</span>`:'<span class="pill pend">Pendente</span>';
     return `<tr data-i="${j.item}" class="${sel.has(j.item)?'sel':''}${isSub(j)?' rsub':isRef(j)?' rref':''}">
       <td class="c"><input type="checkbox" ${sel.has(j.item)?'checked':''}></td>
-      <td class="c muted" style="white-space:nowrap" title="${esc(isPend(j)?'Conferir: '+cfMot(j):CORR[j.item]?(CORR[j.item].tipo==='corrigida'?'Corrigida':'Confirmada')+' no campo por '+(CORR[j.item].nome||''):'')}">${cfBadge(j)}${j.item}<button class="ciedit" data-ci="${j.item}" title="Correção inteligente da ligação" aria-label="Corrigir ligação do item ${j.item}">${CIPEN}</button></td><td>${esc(j.dshort)}</td><td>${esc(j.vista)}</td><td>${esc(j.elev)}</td><td>${esc(j.fila)}</td><td>${esc(j.eixo)}</td>
-      <td class="tag">${isRef(j)?'<span class="pill ref">Reforço</span> ':''}${esc(tagMain(j,words))}${isRef(j)&&j.nt?' <span class="pill ntag" title="Nome provisório do IFC – confirmar TAG no desenho novo">TAG a confirmar</span>':''}${j.sub===2?' <span class="pill pend" title="Parte dos parafusos mudou no projeto novo">proj. novo mudou</span>':''}</td><td class="wrap">${esc(tagRest(j,words))}</td><td class="wrap muted">${esc(j.tipo)}</td>
+      <td class="c muted" style="white-space:nowrap" title="${esc(isPend(j)?'Conferir: '+cfMot(j):CORR[j.item]?(CORR[j.item].tipo==='corrigida'?'Corrigida':'Confirmada')+' no campo por '+(CORR[j.item].nome||''):'')}">${cfBadge(j)}${j.item}<button class="ciedit" data-ci="${j.item}" title="Correção inteligente da ligação" aria-label="Corrigir ligação do item ${j.item}">${CIPEN}</button></td><td>${esc(j.dshort)}</td><td>${esc(j.elev)}</td><td style="white-space:nowrap">${esc(j.fe)}</td>
+      <td class="tag">${isRef(j)?'<span class="pill ref">Reforço</span> ':''}${f5LigHTML(j)}${isRef(j)&&j.nt?' <span class="pill ntag" title="Nome provisório do IFC – confirmar TAG no desenho novo">TAG a confirmar</span>':''}${j.sub===2?' <span class="pill pend" title="Parte dos parafusos mudou no projeto novo">proj. novo mudou</span>':''}</td><td class="tp5" style="min-width:250px">${esc(j.tipo5)}</td>
       <td class="c">${j.qtd?'<b>'+j.qtd+'</b>':'<span class="pill blue" title="Quantidade não cotada no diagrama">conferir</span>'}</td>
       <td style="white-space:nowrap">${pares(j).length? pares(j).map(esc).join('<br>') : '<span class="muted">—</span>'}${j.bsrc&&j.bsrc.includes('diverge')?' <span class="pill pend" title="'+esc(j.bsrc)+'">conferir</span>':''}</td>
       <td style="white-space:nowrap">${j.diam? torqueTxt(j).split(' / ').map(t=>{ const over=(!isMan(j)&&diams(j).some(d=>(tqT(j).get(d)?.min||0)>maxEscala())); return esc(t); }).join('<br>') + ((!isMan(j)&&diams(j).some(d=>(tqT(j).get(d)?.min||0)>maxEscala()))?' <span class="pill bad" title="Acima da escala dos torquímetros cadastrados">sem torquímetro</span>':'') : '<span class="muted">—</span>'}</td>
-      <td class="c">${s}</td><td class="muted" style="white-space:nowrap">${v?dBR(v.d)+'<br>'+esc(v.i||'')+(v.r?' · '+esc(v.r):'')+(v.tm?'<br>'+esc(v.tm)+(v.tq?' · '+esc(v.tq)+' N·m':''):''):''}</td></tr>`; }).join('') : '<tr><td colspan="15" class="empty">Nenhuma junta com esses filtros.</td></tr>';
+      <td class="c">${s}</td><td class="muted" style="white-space:nowrap">${v?dBR(v.d)+'<br>'+esc(v.i||'')+(v.r?' · '+esc(v.r):'')+(v.tm?'<br>'+esc(v.tm)+(v.tq?' · '+esc(v.tq)+' N·m':''):''):''}</td></tr>`; }).join('') : '<tr><td colspan="12" class="empty">Nenhuma junta com esses filtros.</td></tr>';
   document.querySelectorAll('#tbody tr[data-i]').forEach(tr=>{ const it=+tr.dataset.i; const cb=tr.querySelector('input');
     cb.onclick=e=>{ e.stopPropagation(); cb.checked?sel.add(it):sel.delete(it); tr.classList.toggle('sel',cb.checked); updActions(); };
     tr.onclick=e=>{ if(e.target.closest('.ciedit')){ e.stopPropagation(); return openCI(it); } openDet(it); }; });
@@ -3116,8 +3120,8 @@ function confirmBox(title,html,fn){ $('#mc-title').textContent=title; $('#mc-txt
 $('#b-pend').onclick=()=>{ const arr=[...sel].filter(i=>S.insp[i]); confirmBox('Voltar para pendente',`Remover a inspeção de <b>${fmt(arr.length)}</b> junta(s)? Data, inspetor e nº do relatório serão apagados.`,()=>{ arr.forEach(i=>{delete S.insp[i]; sel.delete(i);}); save(); renderTable(); toast('Juntas voltaram para pendente.'); }); };
 function openDet(it){
   const j=byItem.get(it), v=S.insp[it];
-  $('#md-title').innerHTML = `${esc(tagMain(j))} <span class="muted" style="font-weight:400">/ ${esc(tagRest(j))}</span>`;
-  const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],...(j.dref?[['Desenhos de referência (peças)',j.dref.split(' / ').map(desLbl).join(', ')]]:[]),['Vista',j.vista],['Elevação',j.elev],['Fila',j.fila],['Eixo',j.eixo],['TAG peça',j.peca],['Ligação',j.lig],['Junção',j.tagj],['Tipo de ligação',j.tipo],['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Status',isSub(j)?`<span class="pill sub">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Substituída no projeto novo – não montar'}</span>`:v?'<span class="pill ok">Inspecionado</span>':NE[it]?'<span class="pill ne">Não executada – justificada</span>':'<span class="pill pend">Pendente</span>']];
+  const L5=f5L(j); $('#md-title').innerHTML = f5LigHTML(j);
+  const kv=[['Item',j.item],['CWA','12'],['Desenho',j.des],...(j.dref?[['Desenhos de referência (peças)',j.dref.split(' / ').map(desLbl).join(', ')]]:[]),['Vista',j.vista],['Elevação',j.elev],['Fila / Eixo',L5.W],['Ligação (TAGs)',L5.C],['Tipo de ligação',L5.H],...(L5.N?[['Localização no desenho',L5.N]]:[]),['Qtd. parafusos',j.qtd??'não cotada – conferir'],['Parafuso (Ø x compr.)',pares(j).join(' + ')||'—'],['Fonte da bitola',j.bsrc||'—'],['Torque especificado',isMan(j)?'Aperto manual (chumbador)':j.diam? torqueTxt(j)+' N·m  ('+torqueTxt(j,1)+' kgf·m)':'—'],['Especificação',j.spec||'—'],['Fonte da contagem',j.fonte],['Observação',j.obs||'—'],['Texto original do cadastro',j.tagj+(j.tipo?'  ·  '+j.tipo:'')],['Status',isSub(j)?`<span class="pill sub">${v?'Montada pelo projeto antigo – substituída no projeto novo':'Substituída no projeto novo – não montar'}</span>`:v?'<span class="pill ok">Inspecionado</span>':NE[it]?'<span class="pill ne">Não executada – justificada</span>':'<span class="pill pend">Pendente</span>']];
   if(v) kv.push(['Data da inspeção',dBR(v.d)],['Inspetor',v.i||'—'],['Nº relatório',v.r||'—'],['Torquímetro',v.tm? v.tm+(tmBy(v.tm)?' · escala '+escTxt(tmBy(v.tm))+' · cert. '+tmBy(v.tm).cert:''):'—'],['Torque aplicado',v.tq!=null&&v.tq!==''? v.tq+' N·m':'—'],['Torque',v.t||'—'],['Obs. inspeção',v.o||'—']);
   if(isRef(j)) kv.push(['Projeto novo','<span class="pill ref">Reforço</span> Ligação do IFC SD-00016 rev.1 · torque pela mesma tabela do projeto antigo (CTE)'+(j.nt?' · <span class="pill ntag">TAG a confirmar</span>':'')]);
   if(j.sub===2) kv.push(['Projeto novo','<span class="pill pend">Parte dos parafusos desta junta mudou no projeto novo – conferir</span>']);
@@ -3252,11 +3256,13 @@ const F5CON=new Set(['chapa','tala','gusset','presilha']);
 const F5KW=[['chumbador','chumbador'],['coluneta','coluneta'],['pilarete','coluna'],['coluna','coluna'],['monovia','monovia'],['guarda-corpo','guarda-corpo'],['corrimão','guarda-corpo'],['escada','escada'],['contravent','contraventamento'],['diagonal','contraventamento'],['mão-francesa','mão-francesa'],['escora','escora'],['montante','montante'],['banzo','viga'],['viga','viga'],['perfil','perfil'],['gusset','gusset'],['presilha','presilha'],['tala','tala'],['chapa','chapa']];
 const F5DESC=[['COLUNETA','coluneta'],['COLUNA','coluna'],['MONOVIA','monovia'],['VIGA','viga'],['CONTRAV','contraventamento'],['CONTR','contraventamento'],['TALA','tala'],['PRESILHA','presilha'],['GUARDA','guarda-corpo'],['SUPORTE','suporte'],['MONTANTE','montante'],['ESCADA','escada'],['BATENTE','batente'],['PORT','portão'],['CANTONEIRA','cantoneira']];
 let F5IFC=null;
-function f5IfcTipo(tag){ if(!F5IFC){ F5IFC={}; try{ const N=M3.instName,T=M3.instType, n=N?(N.length||Object.keys(N).length):0, cnt={};
+function f5IfcReady(){ if(F5IFC) return true; let M=null; try{ M=M3; }catch(e){ return false; } if(!M||!M.instName) return false;
+  F5IFC={}; try{ const N=M.instName,T=M.instType, n=N?(N.length||Object.keys(N).length):0, cnt={};
     for(let i=0;i<n;i++){ const k=N[i],t=T&&T[i]; if(!k||!t) continue; const m=/contravent/i.test(t)?'CONTRAVENTAMENTO':/^viga/i.test(t)?'VIGA':/^coluna/i.test(t)?'COLUNA':/^chapa/i.test(t)?'CHAPA':null; if(!m) continue; const c=cnt[k]=cnt[k]||{}; c[m]=(c[m]||0)+1; }
     Object.entries(cnt).forEach(([k,c])=>{ F5IFC[k]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]; });
-    ((M3.meta&&M3.meta.missInfo)||[]).forEach(x=>{ if(x.mark&&!F5IFC[x.mark]) F5IFC[x.mark]=/contravent/i.test(x.tipo)?'CONTRAVENTAMENTO':String(x.tipo||'').toUpperCase(); }); }catch(e){} }
-  return F5IFC[tag]||''; }
+    ((M.meta&&M.meta.missInfo)||[]).forEach(x=>{ if(x.mark&&!F5IFC[x.mark]) F5IFC[x.mark]=/contravent/i.test(x.tipo)?'CONTRAVENTAMENTO':String(x.tipo||'').toUpperCase(); }); }catch(e){}
+  return true; }
+function f5IfcTipo(tag){ return f5IfcReady()? (F5IFC[tag]||'') : ''; }
 function f5Kws(s){ s=s.toLowerCase(); const f=[]; F5KW.forEach(([k,v])=>{ let i=s.indexOf(k); while(i>=0){ f.push([i,v]); i=s.indexOf(k,i+1); } }); return f.sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
 function f5Cls(tag,t,i,n,raw){
   if(tag==='XXXX'){ for(const k of ['chumbador','presilha','gusset','tala','chapa']) if(t.includes(k)&&(k!=='presilha'||i>0)) return k; return t.includes('ns/fs')?'chapa':'?'; }
@@ -3270,7 +3276,7 @@ function f5Tipo(seq,j){
   const t=String(j.tipo||'').toLowerCase(), raw=String(j.tagj||''), toks=seq;
   let c=toks.map((x,i)=>f5Cls(x,t,i,toks.length,raw));
   if(t.includes('presilha')) c=c.map(v=>v==='chapa'?'presilha':v);
-  if(toks.length>=3&&toks[0]===toks[toks.length-1]&&toks[0]!=='XXXX'&&c[0]==='contraventamento'&&F5CON.has(c[1])) c[1]='presilha';
+  if(toks.length>=3&&toks[0]===toks[toks.length-1]&&toks[0]!=='XXXX'&&c[0]==='contraventamento'&&F5CON.has(c[1])&&!t.includes('cruzamento')) c[1]='presilha';
   let mem=c.filter(v=>!F5CON.has(v)&&v!=='?'), con=c.filter(v=>F5CON.has(v));
   if(!con.length) for(const k of ['gusset','tala','presilha']) if(t.includes(k)&&!t.includes('cantoneiras')){ con=[k]; break; }
   const hint=f5Kws(t).filter(k=>!F5CON.has(k));
@@ -3280,7 +3286,8 @@ function f5Tipo(seq,j){
   if(!mem.length){ if(t.includes('cruzamento')) return 'Cruzamento'+(con.length?' com '+con[0]:''); return con.length? con[0][0].toUpperCase()+con[0].slice(1)+' (peças sem TAG)':'Peças sem TAG no desenho'; }
   if(mem.includes('coluna')&&mem[mem.length-1]!=='coluna') mem=[...mem.filter(m=>m!=='coluna'),'coluna'];
   const m1=mem[0], m2=mem.length>1?mem[mem.length-1]:null; let s;
-  if(con.includes('presilha')&&(m2===null||m2===m1)) s=m1+' com presilha';
+  if(t.includes('cruzamento')&&!con.includes('presilha')) s='Cruzamento de '+m1+(con.length?' com '+con[0]:'');
+  else if(con.includes('presilha')&&(m2===null||m2===m1)) s=m1+' com presilha';
   else if(t.includes('emenda')&&(m2===null||m2===m1)) s='Emenda de '+m1+(con.length?' com '+con[0]:'');
   else if(t.includes('cruzamento')) s='Cruzamento de '+m1+(con.length?' com '+con[0]:'');
   else if(m2===null) s=con.length? m1+' x '+con[0] : m1+' x peça sem TAG';
@@ -3288,11 +3295,25 @@ function f5Tipo(seq,j){
   else { s=m1+' x '+m2; if(con.length) s+=' com '+(con[0]==='chapa'?'chapa de ligação':con[0]); }
   if(t.includes('manual')) s+=' – aperto manual';
   return s[0].toUpperCase()+s.slice(1); }
+// ---- padrão F5 também na tela (lista, peça selecionada, celular) – aprovado em 21/12/2026
+const F5PROF=/\b(?:\d-)?(?:L|W|HP|WT|CS|CVS|VS|PS|UDC|U|C|PL|BPL|TUBO|RB)\s?\d+(?:[.,]\d+)?(?:\s*[x×]\s*[\d.,\/½¼¾⅜⅝⅞⅛]+)*"?/gi;
+const F5KWX=/\b(?:gussets?|chapas?|talas?|presilhas?|ns\/fs|cantoneiras?|cant\.|tabela|soldad[ao]s?)\b/gi;
+function f5Nota(j){ const out=[];
+  String(j.tagj||'').split(' / ').forEach(tok=>{ const m=String(tok).match(F5RX), tag=m&&!/\[3D/.test(tok)?m[0]:'';
+    let r=String(tok).replace(F5RX,' ').replace(F5PROF,' ').replace(F5KWX,' ').replace(/[()\[\]]/g,' ').replace(/\s[–-]\s/g,' ').replace(/^[\s–\-·,;:]+|[\s–\-·,;:]+$/g,'').replace(/\s{2,}/g,' ').trim();
+    if(r.length<3||!/[a-zà-ú]{2}/i.test(r)||/^(coluna|viga|contraventamento|diagonal|ligação|peça)$/i.test(r)) return;
+    out.push(tag? tag+': '+r : r); });
+  return [...new Set(out)].join(' · '); }
+function f5L(j){ f5IfcReady(); const k=j.tagj+'|'+j.tipo+'|'+(F5IFC?1:0);
+  if(j._f5&&j._f5k===k) return j._f5;
+  const seq=f5Seq(j), o={seq, C:seq.join(' / '), H:f5Tipo(seq,j), W:f5FilaEixo(j.fila,j.eixo), N:f5Nota(j)};
+  j._f5=o; j._f5k=k; j.lig5=o.C; j.tipo5=o.H; j.fe=o.W; return o; }
+function f5LigHTML(j,main){ return f5L(j).seq.map(t=>`<span class="${t==='XXXX'?'f5x':main&&t===main?'f5m':'f5t'}">${t}</span>`).join('<span class="f5s">/</span>'); }
 async function exportF5(soImp){
   const base=J.filter(j=>!isSub(j));
-  const L=base.map(j=>{ const seq=f5Seq(j), ds=diams(j), tq=isMan(j)?[]:ds.map(d=>{ const t=tqT(j).get(d); return t?t.max:null; }).filter(x=>x!=null);
+  const L=base.map(j=>{ const seq=f5L(j).seq, ds=diams(j), tq=isMan(j)?[]:ds.map(d=>{ const t=tqT(j).get(d); return t?t.max:null; }).filter(x=>x!=null);
     const N=tq.length? (new Set(tq).size===1? tq[0] : tq.join(' / ')) : null; const cd=f5Des(j);
-    return {j,seq,A:seq[0]+'-'+cd,C:seq.join(' / '),H:f5Tipo(seq,j),N,J:ds.map(f5Diam).join(' / '),U:j.elev?'EL. '+j.elev:'',W:f5FilaEixo(j.fila,j.eixo),cd,
+    return {j,seq,A:seq[0]+'-'+cd,C:seq.join(' / '),H:f5L(j).H,N,J:ds.map(f5Diam).join(' / '),U:j.elev?'EL. '+j.elev:'',W:f5FilaEixo(j.fila,j.eixo),cd,
       k:[j.ref?1:0,String(cd).padStart(5,'0'),seq[0],seq.join(' / ')].join('|')}; }).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
   const HDR=['DESENHO_FABRICACAO_1','DESENHO_FABRICACAO_2','CODIGO','EXECUCAO','CLASSE_INSPECAO','ESPECIFICACAO_MATERIAL_BASE_1','ESPECIFICACAO_MATERIAL_BASE_2','TIPO_LIGACAO','QTD_ESTOJO','DIAMETRO_ESTOJO','MATERIAL_PARAFUSO','PARAFUSO_PADRAO','TORQUE_TENSIONAMENTO','TORQUE_PROJETO','TORQUE_APERTO_ETAPA_1','TORQUE_APERTO_ETAPA_2','TORQUE_APERTO_ETAPA_3','TORQUE_APERTO_ETAPA_4','UNID_MEDIDA','TAG','PLAQUETA','ALTO_FATOR_RELAXAMENTO','TEXTO_1','TEXTO_2','TEXTO_3','ATIVO_1','ATIVO_2','ATIVO_3','EXT_TXT_EXTESAO2','EXT_TXT_JUNCAO'];
   const EXT=soImp?[]:['ITEM','COMPRIMENTO PARAFUSO','STATUS','DATA DA BAIXA','INSPETOR','Nº RELATÓRIO','TORQUÍMETRO','RESULTADO'];
@@ -3987,8 +4008,8 @@ function wsRenderList(){
   const pages=Math.max(1,Math.ceil(WS.list.length/WS.per)); if(WS.page>=pages) WS.page=pages-1; if(WS.page<0) WS.page=0;
   const rows=WS.list.slice(WS.page*WS.per,(WS.page+1)*WS.per);
   $('#wbody').innerHTML = rows.length? rows.map(j=>{ const v=S.insp[j.item];
-    return `<tr data-i="${j.item}" class="${WS.cur===j.item?'cur':''}"><td class="tag">${cfBadge(j)}${esc(tagMain(j,wsW()))}</td><td class="wrap">${esc(tagRest(j,wsW()))}</td>
-      <td class="muted" style="white-space:nowrap">${esc(j.fila)} / ${esc(j.eixo)}<br>El. ${esc(j.elev)}</td>
+    return `<tr data-i="${j.item}" class="${WS.cur===j.item?'cur':''}"><td class="tag" style="white-space:nowrap">${cfBadge(j)}${f5LigHTML(j,wsMainTag(j))}</td><td class="wrap tp5">${esc(f5L(j).H)}</td>
+      <td class="muted" style="white-space:nowrap">${esc(f5L(j).W)}<br>El. ${esc(j.elev)}</td>
       <td style="white-space:nowrap">${pares(j).map(esc).join('<br>')||'<span class="muted">—</span>'}</td>
       <td style="white-space:nowrap">${isMan(j)?'<span class="pill" style="background:rgba(167,139,250,.16);color:#B79CFF">Aperto manual</span>':j.diam?esc(torqueTxt(j)).replace(/ \/ /g,'<br>'):'<span class="muted">—</span>'}</td>
       <td>${v?`<span class="pill ok">${IC.check.replace('<svg','<svg style="width:14px;height:14px;color:var(--ok)"')} Baixado</span>`:`<span class="pill pend">${IC.clock} Pendente</span>`}</td>
@@ -4015,10 +4036,10 @@ function wsConnCard(){
   }
   const v=S.insp[j.item], has3d=(rowInst.get(j.item)||new Set()).size>0;
   $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Conexão selecionada <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${v?'<span class="pill ok">Baixado</span>':NE[j.item]?'<span class="pill ne">Não executada</span>':'<span class="pill pend">Pendente</span>'}<button class="clrsel" onclick="wsClearSel()" title="Limpar seleção (Esc)">✕ Limpar</button></span></div>
-    <div class="tagbig"><span class="pA">${esc(tagMain(j,wsW()))}</span><span class="lnk">↔</span><span class="pB">${esc(tagRest(j,wsW()))}</span><button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt lgd"><span><i class="dA"></i>peça da baixa</span><span><i class="dB"></i>ligada a</span><span class="muted">cores iguais às do 3D</span></div>
+    <div class="tagbig">${f5L(j).seq.map(t=>`<span class="${t==='XXXX'?'f5x':t===wsMainTag(j)?'pA':'pB'}">${t}</span>`).join('<span class="f5s">/</span>')}<button class="ciedit" onclick="openCI(${j.item})" title="Correção inteligente da ligação" aria-label="Corrigir ligação">${CIPEN}</button></div><div class="ligtxt lgd"><span><i class="dA"></i>peça da baixa</span><span><i class="dB"></i>ligada a</span><span class="muted">cores iguais às do 3D</span></div>
     <div class="cgrid">
-      <div class="full"><small>Tipo</small>${esc(j.tipo)}</div>
-      <div><small>Localização</small>Fila ${esc(j.fila)} / Eixo ${esc(j.eixo)}</div><div><small>Elevação</small>${esc(j.elev)}</div>
+      <div class="full"><small>Tipo de ligação</small>${esc(f5L(j).H)}</div>${f5L(j).N?`<div class="full"><small>Localização no desenho</small>${esc(f5L(j).N)}</div>`:''}
+      <div><small>Fila / Eixo</small>${esc(f5L(j).W)}</div><div><small>Elevação</small>${esc(j.elev)}</div>
       <div><small>Parafuso (Ø x compr.)</small>${pares(j).map(esc).join('<br>')||'—'}</div><div><small>Quantidade</small>${j.qtd?fmt(j.qtd)+' parafusos':'conferir'}</div>
       <div class="full"><small>Desenho / vista</small>${esc(j.des.replace('DF-C-0415-13-59800-','DF-C-0415-13-59800-'))} · ${esc(j.vista)}</div>
       ${has3d?'':'<div class="full"><span class="pill pend">Sem vínculo no modelo 3D</span></div>'}
@@ -4560,7 +4581,7 @@ function renderDesv(){
       <span style="margin-left:auto" class="pill sub">${d.b.length?`Montado pelo projeto antigo · ${d.b.length} baixa(s)`:'Não montar – substituída'}</span></div>
     <div class="dvg"><div class="dvo"><b>Projeto antigo (sai)</b><br>${tagLi(d.old)}</div><div class="dvar">→</div><div class="dvn"><b>Projeto novo (entra)</b><br>${tagLi(d.new.slice(0,14))}${d.new.length>14?` <span class="muted">+${d.new.length-14}</span>`:''}</div></div>
     <div class="muted" style="font-size:12.5px;margin-top:8px">${d.items.length} junta(s) substituída(s): itens ${d.items.slice(0,30).map(i=>`<a href="#" data-dvi="${i}">${i}</a>`).join(', ')}${d.items.length>30?' …':''}</div>
-    ${d.b.length?`<div class="dvb">${d.b.map(i=>{ const j=byItem.get(i), v=S.insp[i]; return `Item ${i} · ${esc(j.tagj)} · ${j.qtd??'—'} paraf. · baixa ${dBR(v.d)} · ${esc(v.i||'')}${v.r?' · rel. '+esc(v.r):''}`; }).join('<br>')}</div>`:''}
+    ${d.b.length?`<div class="dvb">${d.b.map(i=>{ const j=byItem.get(i), v=S.insp[i]; return `Item ${i} · ${esc(f5L(j).C)} · ${j.qtd??'—'} paraf. · baixa ${dBR(v.d)} · ${esc(v.i||'')}${v.r?' · rel. '+esc(v.r):''}`; }).join('<br>')}</div>`:''}
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-dv3="${d.id}">Ver no 3D</button></div></div>`).join('')||'<div class="muted">Nenhum desvio com esse filtro.</div>';
   $('#dv-list').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{ const m=MI[+b.dataset.mi]; closeM(); go('inicio'); setTimeout(()=>{ if(!M3) return; const T=M3.T; m3Highlight([m.inst]); const c=new T.Vector3(m.x,m.el-775,-m.y); m3View(new T.Box3().setFromCenterAndSize(c,new T.Vector3(5,3,5)),true,true); toast(m.mark+': peça do desenho '+m.des+' que não existe no modelo 3D.'); },400); });
   $('#dv-list').querySelectorAll('[data-dvi]').forEach(a=>a.onclick=e=>{ e.preventDefault(); closeM(); openDet(+a.dataset.dvi); });
@@ -4655,7 +4676,7 @@ function corrKey(c){ const q=c.quando; return q&&q.seconds!=null? q.seconds*1000
 function renderCorrList(){
   const arr=Object.values(CORR).filter(c=>byItem.get(c.item)).sort((a,b)=>corrKey(b)-corrKey(a));
   const nc=arr.filter(c=>c.tipo==='corrigida').length; $('#mc-sum').innerHTML=`<b>${fmt(arr.length)}</b> conferidas no campo · ${fmt(nc)} corrigidas · ${fmt(arr.length-nc)} confirmadas · <b class="cfl">${fmt(J.filter(isPend).length)}</b> ainda pendentes de conferência`;
-  $('#mc-list').innerHTML=arr.length? arr.map(c=>{ const j=byItem.get(c.item); return `<div class="cfit"><div class="r"><b>Item ${c.item} · ${esc(j.tagj)}</b><span class="${c.tipo==='corrigida'?'crl':'cfl'}" style="white-space:nowrap">${c.tipo==='corrigida'?'Corrigida':'Confirmada'}</span></div>
+  $('#mc-list').innerHTML=arr.length? arr.map(c=>{ const j=byItem.get(c.item); return `<div class="cfit"><div class="r"><b>Item ${c.item} · ${esc(f5L(j).C)}</b><span class="${c.tipo==='corrigida'?'crl':'cfl'}" style="white-space:nowrap">${c.tipo==='corrigida'?'Corrigida':'Confirmada'}</span></div>
     <div style="font-size:13px;margin-top:4px">${c.tipo==='corrigida'&&c.ant?`Parafusos <span class="muted" style="text-decoration:line-through">${esc(c.ant.qtd??'—')}</span> → <b>${esc(c.qtd)}</b>${c.ant.tagj!==c.tagj?`<br><span class="muted">TAG antes: ${esc(c.ant.tagj)}</span>`:''}`:`Parafusos: <b>${esc(c.qtd??'—')}</b> (sem mudança)`}${c.grupos&&c.grupos.length?`<br>Grupos: ${c.grupos.map(g=>esc(g[0])+' = '+esc(g[1])).join(' · ')}`:''}</div>
     <div class="muted" style="font-size:12px;margin-top:4px">${esc(c.nome||c.por||'')} · ${dtBR2(c.quando)} · Fila ${esc(j.fila)} · Eixo ${esc(j.eixo)} · El. ${esc(j.elev)} · Des. ${esc(j.dshort)}${c.motivo?' · "'+esc(c.motivo)+'"':''}</div>
     <div class="b"><button class="btn" data-v3="${c.item}">Ver no 3D</button><button class="btn" onclick="openCI(${c.item})">Abrir correção</button>${window.CLOUD&&CLOUD.isAdmin?`<button class="btn danger" data-un="${c.item}">Desfazer</button>`:''}</div></div>`; }).join('') : '<div class="empty">Nenhuma correção feita no campo ainda.</div>';
@@ -4919,7 +4940,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.19-0752'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.21-1310'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
