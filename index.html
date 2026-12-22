@@ -4263,7 +4263,7 @@ function m3Build(meta,P,L,BP,BD){
   $('#t-focus').onclick=()=>{ if(M3.selBox) m3View(M3.selBox,true,true); else toast('Selecione uma conexão ou peça.'); };
   $('#t-in').onclick=()=>m3Dolly(0.7); $('#t-out').onclick=()=>m3Dolly(1.4);
   $('#t-status').onclick=()=>bxToggle(); $('#vbx').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); bxToggle(); }; $('#vcorr').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); else m3CorrLayer(true); };
-  $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Peça com baixa</span><span><i style="background:#9ECC5C"></i>Peça com baixa parcial (falta outra junta dela)</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span>'+((typeof MISSI!=='undefined'&&MISSI.size)?'<span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span>':'')+'<span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
+  $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Peça com baixa</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span>'+((typeof MISSI!=='undefined'&&MISSI.size)?'<span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span>':'')+'<span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
   bxInit();
   $('#v3d').onclick=()=>{ M3.plan=false; $('#v3d').classList.add('on'); $('#vplan').classList.remove('on'); m3View(M3.selBox||all,true,!!M3.selBox); };
   $('#vplan').onclick=()=>{ M3.plan=true; $('#vplan').classList.add('on'); $('#v3d').classList.remove('on'); m3View(M3.selBox||all,true,!!M3.selBox); };
@@ -4286,7 +4286,7 @@ function m3Recolor(){
   const dim=M3.highlighted.size>0;
   for(let e=0;e<M3.el.length;e++){
     const a=M3.elInst[e], ra=M3.REP.get(a); let c=m3Base(e);
-    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.62,0.80,0.36] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : k==='sub'? GONEC : k==='rf'? NEWC : GONEI.has(a)? GONEC : NEWI.has(a)? NEWC : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
+    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.16,0.78,0.40] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : k==='sub'? GONEC : k==='rf'? NEWC : GONEI.has(a)? GONEC : NEWI.has(a)? NEWC : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
     if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31];
     else if(dim) c=[c[0]*0.40,c[1]*0.40,c[2]*0.42];
     m3SetElColor(e,c);
@@ -4406,7 +4406,7 @@ function a1Stats(){
   return {t,ok,ne,pt,pok,des,elev,series,last7,conf,insp,other};
 }
 function a1Html(img,s){
-  const GREEN='#29C766',LG='#9ECC5C',OR='#DB8538',NAVY='#022F55',BLUE='#0D63A6',YEL='#FEC232';
+  const GREEN='#29C766',LG='#29C766',OR='#DB8538',NAVY='#022F55',BLUE='#0D63A6',YEL='#FEC232';
   const cw=(CWA.list||[]).find(c=>c.id===CWA.id)||{nome:''};
   const projTxt=PROJ? (PROJ==='novo'?'projeto novo (reforço)':'projeto antigo') : '';
   const p=pct(s.ok,s.t), hoje=dBR(today());
@@ -4468,7 +4468,7 @@ h3{font-size:6.2mm;font-weight:800;margin-bottom:3mm}h3 span{font-weight:400;col
 <div class="left">
  <div class="img3d"><img src="${img}">
   <div class="tag">Modelo 3D com as baixas<span>${projTxt?esc(projTxt[0].toUpperCase()+projTxt.slice(1))+' · ':''}cada peça pintada conforme a situação das suas juntas</span></div>
-  <div class="legend"><span><i style="background:${GREEN}"></i>Baixa feita</span><span><i style="background:${LG}"></i>Baixa parcial</span><span><i style="background:${OR}"></i>Pendente</span>${s.ne?`<span><i style="background:#4F9CFF"></i>Não executada – justificada</span>`:''}<span><i style="background:#B8BEC6"></i>Sem ligação / outras peças</span></div>
+  <div class="legend"><span><i style="background:${GREEN}"></i>Baixa feita</span><span><i style="background:${OR}"></i>Pendente</span>${s.ne?`<span><i style="background:#4F9CFF"></i>Não executada – justificada</span>`:''}<span><i style="background:#B8BEC6"></i>Sem ligação / outras peças</span></div>
  </div>
  <div class="card bars"><h3>Andamento por desenho <span>· % de conexões com baixa (conexões com baixa / total)</span></h3>${desHtml}</div>
 </div>
@@ -4940,7 +4940,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
 </script>
 <script>
 // ===== Aviso de nova versão: compara com version.json publicado; botão "Atualizar" limpa o cache e recarrega =====
-(function(){ const V='2026.12.21-1310'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
+(function(){ const V='2026.12.22-1143'; window.APP_VERSION=V; if(!/^https?:/.test(location.protocol)) return;
   const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const tried=()=>{ try{ return JSON.parse(sessionStorage.getItem('upd_try')||'{}'); }catch(e){ return {}; } };
   async function chk(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
