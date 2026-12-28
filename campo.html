@@ -1222,7 +1222,7 @@ CLOUD.init({
   onBaixas:map=>{ INSP={}; Object.entries(map).forEach(([k,v])=>INSP[+k]=v); if(started){ renderList(); if(cur) renderJ(); } updStatus(); },
   onNE:m=>{ NE={}; Object.entries(m||{}).forEach(([k,v])=>NE[+k]=v); if(started){ renderList(); if(cur&&$('#sheet').dataset.mode==='j'&&$('#sheet').classList.contains('on')) renderJ(); } },
   onCorr:m=>{ CORR={}; Object.entries(m||{}).forEach(([k,v])=>CORR[+k]=v); applyCorr(); if(started){ renderList(); if(cur&&$('#sheet').dataset.mode==='j'&&$('#sheet').classList.contains('on')) renderJ(); } },
-  onTm:l=>{ if(Array.isArray(l)&&l.length){ TM=l.map(t=>({n:t.n,emin:t.emin,emax:t.emax,cal:t.cal,val:t.val,cert:t.cert,emp:t.emp||'LOCMAIS',rec:t.rec||''})); TM_BASE.forEach(a=>{ if(!TM.some(t=>t.n===a[0])) TM.push({n:a[0],emin:a[2],emax:a[3],cal:a[8],val:a[9],cert:a[11],emp:a[12]||'LOCMAIS'}); }); } },
+  onTm:l=>{ if(Array.isArray(l)&&l.length){ const TDEL=l.filter(t=>t&&t.del).map(t=>t.n); TM=l.filter(t=>t&&!t.del).map(t=>({n:t.n,emin:t.emin,emax:t.emax,cal:t.cal,val:t.val,cert:t.cert,emp:t.emp||'LOCMAIS',rec:t.rec||''})); TM_BASE.forEach(a=>{ if(!TDEL.includes(a[0])&&!TM.some(t=>t.n===a[0])) TM.push({n:a[0],emin:a[2],emax:a[3],cal:a[8],val:a[9],cert:a[11],emp:a[12]||'LOCMAIS'}); }); } },
   onStatus:e=>{ if(e) toast(e); updStatus(); }
 });
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw-campo.js').catch(()=>{});
