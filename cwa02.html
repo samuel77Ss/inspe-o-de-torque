@@ -2899,7 +2899,10 @@ let S = load();   // { insp: {item:{s,d,i,r,t,o,at,tm,tq}}, tm:[...] }
 const tmFromBase=a=>({n:a[0],desc:a[1],emin:a[2],emax:a[3],res:a[4],fab:a[5],mod:a[6],per:a[7],cal:a[8],val:a[9],stt:a[10],cert:a[11],emp:a[12]||'LOCMAIS'});
 if(!S.tm) S.tm = TM_BASE.map(tmFromBase);
 // torquímetros novos do cadastro entram mesmo para quem já tinha a lista salva
-function tmMergeBase(lista){ let add=0; TM_BASE.forEach(a=>{ if(!lista.some(t=>t.n===a[0])){ lista.push(tmFromBase(a)); add++; } }); return add; }
+if(!S.tmDel) S.tmDel=[];
+// 28/12/2026: torquímetro excluído fica registrado (tmDel) para a lista embutida não trazer ele de volta
+function tmOut(){ return S.tm.concat((S.tmDel||[]).map(n=>({n,del:1}))); }
+function tmMergeBase(lista){ let add=0; TM_BASE.forEach(a=>{ if(!(S.tmDel||[]).includes(a[0]) && !lista.some(t=>t.n===a[0])){ lista.push(tmFromBase(a)); add++; } }); return add; }
 tmMergeBase(S.tm);
 const tmBy = n=> S.tm.find(t=>t.n===n);
 function diasPara(iso){ if(!iso) return null; const [y,m,d]=iso.split('-').map(Number); const hoje=new Date(); hoje.setHours(0,0,0,0); return Math.round((new Date(y,m-1,d)-hoje)/864e5); }
@@ -3437,7 +3440,7 @@ function renderTorq(){
       <div class="muted" style="margin-top:8px;font-size:12px">Ele sai dos avisos de vencido e não aparece mais para novas baixas. As baixas já feitas com ele continuam iguais nos relatórios.</div>`,
       ()=>{ const d=document.getElementById('rec-d').value||iso; t.rec=d; const o=(document.getElementById('rec-o').value||'').trim(); if(o) t.recObs=o; else delete t.recObs; save(); renderTorq(); updBadge(); toast(`${t.n} marcado como recolhido.`); }); });
   document.querySelectorAll('[data-unrec]').forEach(b=>b.onclick=()=>{ const t=tmBy(b.dataset.unrec); if(!t) return; delete t.rec; delete t.recObs; save(); renderTorq(); updBadge(); toast(`${t.n} voltou para a lista ativa.`); });
-  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ const n=b.dataset.rm; const uso=Object.values(S.insp).filter(v=>v.tm===n).length; confirmBox('Excluir torquímetro',`Excluir <b>${esc(n)}</b> do cadastro?${uso?`<br><br>Ele já foi usado em ${fmt(uso)} junta(s): os lançamentos continuam com o nº, mas sem escala e certificado.`:''}`,()=>{ S.tm=S.tm.filter(t=>t.n!==n); save(); renderTorq(); updBadge(); }); });
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ const n=b.dataset.rm; const uso=Object.values(S.insp).filter(v=>v.tm===n).length; confirmBox('Excluir torquímetro',`Excluir <b>${esc(n)}</b> do cadastro?${uso?`<br><br>Ele já foi usado em ${fmt(uso)} junta(s): os lançamentos continuam com o nº, mas sem escala e certificado.`:''}`,()=>{ S.tm=S.tm.filter(t=>t.n!==n); if(!S.tmDel) S.tmDel=[]; if(!S.tmDel.includes(n)) S.tmDel.push(n); save(); renderTorq(); updBadge(); toast(`${n} excluído do cadastro.`); }); });
   $('#tq-table').innerHTML=`<table><thead><tr><th class="nosort">Diâmetro</th><th class="nosort">Bitola (rosca)</th><th class="nosort c">Torque (N·m)</th><th class="nosort c">Torque (kgf·m)</th><th class="nosort c">Juntas no projeto</th><th class="nosort">Torquímetro que atende</th></tr></thead><tbody>${TORQUE_TAB.map(a=>{ const n=J.filter(j=>!isMan(j)&&diams(j).includes(a[0])).length; const ok=S.tm.filter(t=>tmSit(t).k!=='venc'&&t.emin<=a[2]&&t.emax>=a[3]).length; return `<tr><td class="tag">${esc(a[0])}</td><td>${esc(a[1])}</td><td class="c">${a[2]} a ${a[3]}</td><td class="c">${a[4]} a ${a[5]}</td><td class="c">${n?fmt(n):'<span class="muted">—</span>'}</td><td>${n? (ok?`<span class="pill ok">${ok} disponível(is)</span>`:'<span class="pill bad">Nenhum – acima da escala cadastrada</span>') : '<span class="muted">—</span>'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 $('#tm-add').onclick=()=>editTm(null);
@@ -3455,7 +3458,7 @@ function editTm(n){
     if(!nv.n||!nv.val||!nv.emax||!nv.cert) return toast('Preencha nº, certificado, escala e validade.');
     if(nv.n!==n && tmBy(nv.n)) return toast('Já existe um torquímetro com esse número.');
     nv.desc=`TORQUIMETRO (${nv.emin}-${nv.emax}Nm)`;
-    if(n){ S.tm=S.tm.map(x=>x.n===n?nv:x); if(nv.n!==n) Object.values(S.insp).forEach(v=>{ if(v.tm===n) v.tm=nv.n; }); } else S.tm.push(nv);
+    S.tmDel=(S.tmDel||[]).filter(x=>x!==nv.n); if(n){ S.tm=S.tm.map(x=>x.n===n?nv:x); if(nv.n!==n) Object.values(S.insp).forEach(v=>{ if(v.tm===n) v.tm=nv.n; }); } else S.tm.push(nv);
     save(); closeM(); renderTorq(); updBadge(); toast('Torquímetro salvo.'); };
   openM('#m-conf');
 }
@@ -4865,7 +4868,7 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
     if(!CL||!CLOUD.user||!CLOUD.user.nome) return;
     Object.entries(S.insp).forEach(([k,v])=>{ if(!CL[k]||core(CL[k])!==core(v)){ CL[k]=Object.assign({},v); CLOUD.setBaixa(k,pick(v),'escritorio').catch(e=>toast('Erro ao enviar: '+(e.code||e.message))); } });
     Object.keys(CL).forEach(k=>{ if(!S.insp[k]){ delete CL[k]; CLOUD.delBaixa(k,'escritorio').catch(e=>toast('Erro ao enviar: '+(e.code||e.message))); } });
-    const tj=JSON.stringify(S.tm); if(lastTm!==tj){ lastTm=tj; CLOUD.setTm(S.tm).catch(()=>{}); }
+    const tj=JSON.stringify(tmOut()); if(lastTm!==tj){ lastTm=tj; CLOUD.setTm(tmOut()).catch(()=>{}); }
   }
   function refresh(){ const v=(document.querySelector('.view.on')||{}).id||''; const k=v.replace('v-','');
     try{ if(k==='inicio') wsRefresh(); else if(k) go(k); updBadge(); }catch(e){} }
@@ -4925,12 +4928,12 @@ $('#saved').textContent = Object.keys(S.insp).length? 'Dados carregados deste co
       } else {
         CL=remote; const keep={}; Object.entries(remote).forEach(([k,v])=>keep[k]=pick(v)); S.insp=keep; saveLocal();
       }
-      if(lastTm===null) setTimeout(()=>{ if(lastTm===null){ lastTm=JSON.stringify(S.tm); CLOUD.setTm(S.tm).catch(()=>{}); } },2500);
+      if(lastTm===null) setTimeout(()=>{ if(lastTm===null){ lastTm=JSON.stringify(tmOut()); CLOUD.setTm(tmOut()).catch(()=>{}); } },2500);
       cloudLabel(); refresh(); try{ mvUpd(); }catch(e){ console.warn('mvUpd',e); }
     },
     onNE:m=>{ NE={}; Object.entries(m||{}).forEach(([k,v])=>NE[+k]=v); if(WS.statusColors) bxApply(false); refresh(); },
     onCorr:m=>{ CORR={}; Object.entries(m||{}).forEach(([k,v])=>CORR[+k]=v); applyCorr(); const bc=$('#b-corr'); if(bc) bc.textContent='Correções de campo ('+Object.keys(CORR).length+')'; if(WS.corrLayer) m3CorrLayer(true); if($('#m-corr').classList.contains('on')) renderCorrList(); refresh(); },
-    onTm:l=>{ if(Array.isArray(l)&&l.length){ S.tm=l; lastTm=JSON.stringify(l); const add=tmMergeBase(S.tm); saveLocal(); updBadge(); if(add){ lastTm=null; pushDiff(); } } },
+    onTm:l=>{ if(Array.isArray(l)&&l.length){ S.tmDel=l.filter(t=>t&&t.del).map(t=>t.n); S.tm=l.filter(t=>t&&!t.del); lastTm=JSON.stringify(l); const add=tmMergeBase(S.tm); saveLocal(); updBadge(); if(add){ lastTm=null; pushDiff(); } } },
     onStatus:e=>{ if(e) toast(e); cloudLabel(); }
   });
   try{ mlInit(); }catch(e){ console.error(e); }
