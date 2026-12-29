@@ -4263,7 +4263,7 @@ function m3Build(meta,P,L,BP,BD){
   $('#vload').classList.add('off'); $('#vhint').style.display='flex';
   // tools
   $('#t-all').onclick=()=>m3View(all,true);
-  $('#t-focus').onclick=()=>{ if(M3.selBox) m3View(M3.selBox,true,true); else toast('Selecione uma conexão ou peça.'); };
+  $('#t-focus').onclick=()=>{ if(M3.selBox) m3Frame(M3.selBox); else toast('Selecione uma conexão ou peça.'); };
   $('#t-in').onclick=()=>m3Dolly(0.7); $('#t-out').onclick=()=>m3Dolly(1.4);
   $('#t-status').onclick=()=>bxToggle(); $('#vbx').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); bxToggle(); }; $('#vcorr').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); else m3CorrLayer(true); };
   $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Peça com baixa</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span>'+((typeof MISSI!=='undefined'&&MISSI.size)?'<span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span>':'')+'<span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
@@ -4276,6 +4276,14 @@ function m3Resize(){ if(!M3) return; const host=$('#cv').parentElement||$('#view
 function m3Dolly(k){ const c=M3.camera, t=M3.controls.target; const d=c.position.clone().sub(t).multiplyScalar(k); m3Anim(t.clone(),t.clone().add(d)); }
 function m3Anim(target,pos){ const c=M3.camera, ct=M3.controls.target, t0=performance.now(), p0=c.position.clone(), q0=ct.clone(), D=650;
   M3.anim=()=>{ let k=Math.min(1,(performance.now()-t0)/D); k=1-Math.pow(1-k,3); c.position.lerpVectors(p0,pos,k); ct.lerpVectors(q0,target,k); if(k>=1) M3.anim=null; }; }
+// 29/12/2026: seleção não recalcula a câmera. m3Follow só desliza (mesmo ângulo, inclinação e zoom) quando a peça está fora da tela;
+// m3Frame enquadra (só quando o usuário pede) mantendo a orientação atual e ajustando apenas a distância.
+function m3Follow(box){ if(!M3||!box||box.isEmpty()) return; const T=M3.T, c=M3.camera, t=M3.controls.target, ctr=box.getCenter(new T.Vector3());
+  c.updateMatrixWorld(); const n=ctr.clone().project(c); const dentro=n.z>-1&&n.z<1&&Math.abs(n.x)<0.85&&Math.abs(n.y)<0.85; if(dentro) return;
+  const d=ctr.clone().sub(t); m3Anim(t.clone().add(d), c.position.clone().add(d)); }
+function m3Frame(box){ if(!M3||!box||box.isEmpty()) return; const T=M3.T, c=M3.camera, t=M3.controls.target, ctr=box.getCenter(new T.Vector3()), sz=box.getSize(new T.Vector3());
+  const r=Math.max(2.2, sz.length()/2), dist=r/Math.sin(c.fov*Math.PI/360)*1.25; const dir=c.position.clone().sub(t); if(dir.lengthSq()<1e-9) dir.set(0.62,0.55,0.75); dir.normalize();
+  m3Anim(ctr, ctr.clone().add(dir.multiplyScalar(dist))); }
 function m3View(box,anim,close){
   const T=M3.T, ctr=box.getCenter(new T.Vector3()), sz=box.getSize(new T.Vector3()), r=Math.max(close?2.2:1, sz.length()/2);
   const dist=r/Math.sin(M3.camera.fov*Math.PI/360)*(close?1.25:0.62);
@@ -4528,7 +4536,7 @@ function m3HighlightRow(item,fly){
   (j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(c) bolts.push(...c[0]); });
   m3Highlight(insts,bolts);
   m3MarkMain(j);
-  if(fly&&M3.selBox) m3View(M3.selBox,true,true);
+  if(fly&&M3.selBox) m3Follow(M3.selBox);
 }
 // separa a peça da baixa (amarela) das peças ligadas (azul) e escreve o TAG em cima de cada uma
 function m3MarkMain(j){ if(!M3||!M3.highlighted.size) return;
@@ -4784,7 +4792,7 @@ function ciHL(fly){ if(!M3||!CI) return; const j=byItem.get(CI.item); const inst
   CI.comps.forEach((c,i)=>{ c._inst=null; if(c&&c.tag){ const r=ciInst(c.tag,j); if(r){ c._inst=r; insts.push(r.a); if(i===CI.focus) foc=r.a; } } });
   M3.picked=foc!=null? new Set(M3.TW.get(foc)||[foc]) : null; m3Highlight(insts, ciRowBolts(j));
   if(fly){ const T=M3.T, b=new T.Box3(); insts.forEach(a=>b.union(m3InstBox(new Set([a])))); const p=ciCenter(j); if(p) b.expandByPoint(p);
-    if(!b.isEmpty()){ const c=b.getCenter(new T.Vector3()), s=b.getSize(new T.Vector3()); const r=Math.min(Math.max(s.x,s.y,s.z),6); m3View(new T.Box3().setFromCenterAndSize(c,new T.Vector3(r,r,r).addScalar(1.2)),true,true); } } }
+    if(!b.isEmpty()){ const c=b.getCenter(new T.Vector3()), s=b.getSize(new T.Vector3()); const r=Math.min(Math.max(s.x,s.y,s.z),6); const bb=new T.Box3().setFromCenterAndSize(c,new T.Vector3(r,r,r).addScalar(1.2)); if(fly==='frame') m3Frame(bb); else m3Follow(bb); } } }
 function ciPick(a){ if(!CI) return; a=M3.REP.get(a)??a; CI.pick={a,nome:M3.instName[a],tipo:M3.instType[a]}; M3.picked=new Set(M3.TW.get(a)||[a]); m3Recolor(); ciRenderPick(); }
 function ciRenderPick(){ const p=CI.pick, el=$('#ci-pick'); if(!p){ el.style.display='none'; return; } const c=MARCAS[p.nome]||[];
   el.style.display=''; el.innerHTML=`<small>Peça clicada no 3D</small><b class="mono">${esc(p.nome)}</b><span>${esc(c[1]?ciTipoTxt(c[1]):p.tipo)}${c[0]?' · '+esc(c[0]):''}</span>
@@ -4843,7 +4851,7 @@ function ciInit(){
   $('#ci-inv').onclick=()=>{ const C=CI.comps; const a=C[0]; C[0]=C[C.length-1]; C[C.length-1]=a; renderCI(); ciHL(false); };
   $('#ci-qtd').oninput=()=>{ CI.qtd=$('#ci-qtd').value; renderCI(); };
   $('#ci-go').onclick=ciApply; $('#ci-x').onclick=()=>{ closeM(); };
-  $('#ci-iso').onclick=()=>ciHL(true);
+  $('#ci-iso').onclick=()=>ciHL('frame');
 }
 window.ciHL=ciHL; window.renderCI=renderCI; window.ciInst=ciInst;
 
