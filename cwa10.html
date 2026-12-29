@@ -663,7 +663,7 @@ window.PFX&&window.PFX.dim(true);</script>
           <div class="tablehd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Conexões da CWA</span>
             <div class="filters" style="margin:0 0 0 auto;flex-wrap:nowrap">
               <div class="wloc" title="Filtrar por local"><select id="wel" aria-label="Elevação"></select><select id="wfi" aria-label="Fila"></select><select id="wex" aria-label="Eixo"></select></div><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="wq" placeholder="Buscar por viga, ligação, fila ou eixo…"></div>
-              <select id="wdes"></select>
+              <select id="wtp" aria-label="Tipo de ligação" title="Filtrar por tipo de ligação"></select><select id="wdes"></select>
               <select id="wst"><option value="">Todos</option><option>Pendente</option><option>Inspecionado</option><option value="__cf">⚠ Conferir</option><option value="__corr">Corrigidas no campo</option><option value="__ref">Reforços</option><option value="Substituída">Substituídas</option></select>
             </div>
           </div>
@@ -2871,7 +2871,8 @@ const torqueTxt = (j,k)=> isMan(j)? 'Aperto manual' : diams(j).map(d=>{const t=t
 const pares = j=>{ const a=String(j.diam||'').split(' / '), b=String(j.comp||'').split(' / '); return a.map((d,i)=>d? ((b[i]==='—')? d+' (chumbador)' : d+' x '+(b[i]||'?')):'').filter(Boolean); };
 const J = BASE.map((r,i)=>{const o={item:i+1}; COLS.forEach((k,j)=>o[k]=r[j]); o.qtd = (o.qtd===''||o.qtd==null)?null:Number(o.qtd); o.sub=+o.sub||0; o.ref=+o.ref||0; o.tqn=+o.tqn||0; o.nt=+o.nt||0; o.dshort=o.ref?'Reforço':String(o.des).slice(-4); o.tagj=o.tagj||(o.peca+' / '+o.lig); o.dref=o.dref||''; return o;}).filter(o=>!o.rep);
 // TAG / junção padronizado: 1º a peça da baixa, depois talas/gussets, por último o apoio; o TAG pesquisado vai para a frente
-function wsMainTag(j){ const m=String(tagMain(j,wsW())||'').match(F5RX); return m?m[0]:''; }
+function mainTag5(j){ try{ const t=f5L(j).seq.find(x=>x&&x!=='XXXX'&&F5RX.test(x)); if(t) return t; }catch(e){} const m=String(tagMain(j,[])||'').match(F5RX); return m?m[0]:''; }
+function wsMainTag(j){ const w=wsW(); if(w.length){ const m=String(tagMain(j,w)||'').match(F5RX); if(m&&w.some(x=>x.toLowerCase()===m[0].toLowerCase())) return m[0]; } return mainTag5(j); }
 function wsW(){ return (WS.words&&WS.words.length)? WS.words : (WS.pickWord? [String(WS.pickWord).toLowerCase()] : []); }
 function tagToks(j,words){ let t=String(j.tagj).split(' / '); if(words&&words.length){ const k=t.findIndex(x=>words.some(w=>w.length>=3&&x.toLowerCase().includes(w))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; } return t; }
 const tagMain=(j,w)=>tagToks(j,w)[0], tagRest=(j,w)=>tagToks(j,w).slice(1).join(' / ')||'—', tagAll=j=>j.tagj;
@@ -2881,7 +2882,7 @@ let CORR={};
 const TRI='<svg class="tri" viewBox="0 0 24 24" fill="#2A2010" stroke="#F5B342" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Pendente de conferência"><path d="M12 3 2 21h20z"/><path d="M12 10v5" fill="none"/><path d="M12 18v.5" fill="none"/></svg>';
 const CHK='<svg class="tri" viewBox="0 0 24 24" fill="none" stroke="#47B27A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Conferida no campo"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
 const cfMot=j=>String(j.cf||'').split('|')[0], cfMod=j=>String(j.cf||'').split('|')[1]||'';
-const isPend=j=>!!j.cf && !CORR[j.item] && +j.sub!==1;
+const isPend=j=>!!j.cf && !CORR[j.item] && +j.sub!==1 && !(S.insp&&S.insp[j.item]);
 const dtBR2=v=>{ try{ const d=v&&v.toDate?v.toDate():new Date(v); return isNaN(d)?'':d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
 function applyCorr(){ J.forEach(j=>{ if(!j._o) j._o={qtd:j.qtd,tagj:j.tagj,diam:j.diam,comp:j.comp,tipo:j.tipo}; Object.assign(j,j._o); const c=CORR[j.item];
   if(c&&c.tipo==='corrigida'){ if(c.qtd!=null&&c.qtd!=='') j.qtd=Number(c.qtd); ['tagj','diam','comp'].forEach(k=>{ if(c[k]) j[k]=c[k]; }); if(c.lig) j.tipo=c.lig; } }); }
@@ -2910,7 +2911,7 @@ function tmSit(t, ref){ if(t.rec && (!ref || ref>=t.rec)) return {k:'rec',txt:'R
   const dd = ref? (()=>{const [y,m,d]=t.val.split('-').map(Number); const [a,b,c]=ref.split('-').map(Number); return Math.round((new Date(y,m-1,d)-new Date(a,b-1,c))/864e5);})() : diasPara(t.val);
   if(dd==null) return {k:'?',txt:'Sem validade',cls:'pend'}; if(dd<0) return {k:'venc',txt:'Vencido',cls:'bad',dd,blk:true}; if(dd<=AVISO_DIAS) return {k:'aviso',txt:`Vence em ${dd} dia${dd===1?'':'s'}`,cls:'pend',dd}; return {k:'ok',txt:'Válido',cls:'ok',dd}; }
 const escTxt = t=> `${t.emin} a ${t.emax} N·m`;
-let sel = new Set(), page = 0, PER = 100, sortK = 'item', sortD = 1, filtered = [];
+let sel = new Set(), page = 0, PER = 100, sortK = 'ordem', sortD = 1, filtered = [];
 const $ = s=>document.querySelector(s);
 const fmt = n=>Number(n||0).toLocaleString('pt-BR');
 const pct = (a,b)=>b? (100*a/b):0;
@@ -3020,7 +3021,7 @@ function applyFilters(){
     return true;
   });
   const k=sortK;
-  filtered.sort((a,b)=>{ let x=k==='status'?st(a):a[k], y=k==='status'?st(b):b[k]; if(x==null)x=''; if(y==null)y=''; if(typeof x==='number'&&typeof y==='number') return (x-y)*sortD; return String(x).localeCompare(String(y),'pt-BR',{numeric:true})*sortD; });
+  if(k==='ordem'){ ordJ(filtered); if(sortD<0) filtered.reverse(); } else filtered.sort((a,b)=>{ let x=k==='status'?st(a):a[k], y=k==='status'?st(b):b[k]; if(x==null)x=''; if(y==null)y=''; if(typeof x==='number'&&typeof y==='number') return (x-y)*sortD; return String(x).localeCompare(String(y),'pt-BR',{numeric:true})*sortD; });
 }
 ['#q','#f-vista','#f-elev','#f-fila','#f-status','#f-qtd','#f-diam'].forEach(s=>$(s).addEventListener('input',()=>{page=0;renderTable();}));
 $('#f-des').addEventListener('input',()=>{refreshDependent();page=0;renderTable();});
@@ -3769,7 +3770,8 @@ const PDF_TXT = s=>String(s??'').replace(/[−‐‑]/g,'-').replace(/⅛/g,'1/8
 const CARIMBOS=[
   {k:/daniel.*almeida/, l:['Daniel Henrique de Almeida','Inspetor Qualidade','IS-N1 14814 / SNQC 5057','LP-N2-G / PM-N2-SY / LT-1','MILPLAN Engenharia']},
   {k:/ed(i)?gar.*barreto|ed(i)?gar henrique/, l:['Edigar Henrique de M. Barreto','Inspetor Qualidade','IS14872N1 / SNQC 36968 LP-N2-G','MILPLAN Engenharia']},
-  {k:/nilson/, l:['Nilson Roberto Cavalcante da Silva','Inspetor Qualidade','SNQC 03930 LP-N2-G / EV-N2-S','MILPLAN Engenharia']}];
+  {k:/nilson/, l:['Nilson Roberto Cavalcante da Silva','Inspetor Qualidade','SNQC 03930 LP-N2-G / EV-N2-S','MILPLAN Engenharia']},
+  {k:/paulo.*cesar|paulo.*rodrigues/, l:['Paulo Cesar','Inspetor Qualidade','MILPLAN Engenharia']}];
 function relCarimbo(num){ const nn=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const ins=[...new Set(relRows(num).map(([j,v])=>nn(v.i)).filter(Boolean))]; if(ins.length!==1) return null;
   const c=CARIMBOS.find(c=>c.k.test(ins[0])); return c? c.l : null; }
@@ -3943,6 +3945,7 @@ function wsInitLists(){
   const ds=[...new Set(J.flatMap(desOf))].filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true}));
   $('#wdes').innerHTML='<option value="">Todos os desenhos</option>'+ds.map(d=>`<option value="${esc(d)}">${esc(desLbl(d).replace('Desenho ','Des. '))}</option>`).join('');
   ['#wq','#wdes','#wst'].forEach(s=>$(s).addEventListener('input',()=>{WS.page=0;wsRenderList();}));
+  $('#wtp').addEventListener('change',()=>{ WS.page=0; wsRenderList(); });
   ['#wel','#wfi','#wex'].forEach(s=>$(s).addEventListener('change',()=>{ WS.page=0; wsLocFill(); wsRenderList(); if(($('#wel').value||$('#wfi').value||$('#wex').value)&&M3) wsLocFit(); }));
   wsLocFill();
   $('#wprev').onclick=()=>{WS.page--;wsRenderList();}; $('#wnext').onclick=()=>{WS.page++;wsRenderList();};
@@ -3951,7 +3954,7 @@ function wsInitLists(){
 // ---------- filtro por local (elevação / fila base / eixo base) ----------
 const locB=v=>String(v||'').trim().split(/[+−\-\s(]/)[0];
 const natSort=(a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true});
-function wsLocFill(){
+function wsLocFill(){ try{ const t=$('#wtp'); if(t){ const cur=t.value; t.innerHTML=tpOpts(J.filter(projOK),cur,'Todos os tipos'); } }catch(e){}
   const base=J.filter(projOK), el=$('#wel').value, fi=$('#wfi').value, ex=$('#wex').value;
   const opt=(id,lab,vals,cur)=>{ $(id).innerHTML=`<option value="">${lab}</option>`+vals.map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`).join(''); if(cur&&!vals.includes(cur)) $(id).value=''; };
   const u=a=>[...new Set(a.filter(Boolean))].sort(natSort);
@@ -3993,18 +3996,31 @@ function m3ApplyProj(){ if(!M3||!PROJ) return;
     touched.add(m); }
   touched.forEach(m=>m.geometry.attributes.position.needsUpdate=true);
 }
+// ---- ordem fixa da lista por tipo de ligação (29/12/2026): Viga x viga → Viga x coluna → Viga x guarda-corpo → demais; dentro do tipo: elevação, fila, eixo, TAG
+const TPORD=[[/^viga x viga/i,1],[/^viga x coluna/i,2],[/guarda-corpo/i,3],[/^viga x /i,4],[/^emenda/i,5],[/^coluna/i,6],[/contravent/i,7],[/presilha/i,8],[/^cruzamento/i,9],[/escada|degrau/i,10],[/sem tag/i,18],[/chumbador|^base/i,20]];
+function tpCat(j){ const h=String(f5L(j).H||'').replace(/\s*–\s*aperto manual$/i,''); const c=h.split(' com ')[0].trim(); return c||'Sem tipo'; }
+function tpRank(c){ for(const [r,n] of TPORD) if(r.test(c)) return n; return 15; }
+const _elN=e=>{ const n=parseFloat(String(e||'').replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); return isNaN(n)?1e9:n; };
+const _nat=(a,b)=>String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true,sensitivity:'base'});
+function ordJ(list){ const K=new Map(); list.forEach(j=>{ const c=tpCat(j); K.set(j,[tpRank(c),c,_elN(j.elev),j.fila,j.eixo,f5L(j).C]); });
+  return list.sort((a,b)=>{ const x=K.get(a), y=K.get(b); return (x[0]-y[0])||_nat(x[1],y[1])||(x[2]-y[2])||_nat(x[3],y[3])||_nat(x[4],y[4])||_nat(x[5],y[5])||(a.item-b.item); }); }
+function tpOpts(list,cur,lab){ const m=new Map(); list.forEach(j=>{ const c=tpCat(j); m.set(c,(m.get(c)||0)+1); });
+  const L=[...m.keys()].sort((a,b)=>(tpRank(a)-tpRank(b))||_nat(a,b));
+  return `<option value="">${lab}</option>`+L.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>${esc(c)} (${m.get(c)})</option>`).join(''); }
+
 function wsFilter(){
   const q=$('#wq').value.trim().toLowerCase(), d=$('#wdes').value, s=$('#wst').value, words=q?q.split(/\s+/):[];
   WS.words=words;
   const instSet = WS.inst!=null? new Set(instRows.get(WS.inst)||[]) : null;
-  const fel=$('#wel').value, ffi=$('#wfi').value, fex=$('#wex').value;
+  const fel=$('#wel').value, ffi=$('#wfi').value, fex=$('#wex').value, ftp=($('#wtp')||{}).value||'';
   WS.list=J.filter(j=>{
+    if(ftp&&tpCat(j)!==ftp) return false;
     if(instSet && !instSet.has(j.item)) return false;
     if(!projOK(j)) return false;
     if(fel&&j.elev!==fel) return false; if(ffi&&locB(j.fila)!==ffi) return false; if(fex&&locB(j.eixo)!==fex) return false;
     if(d&&!desHas(j,d)) return false; if(s==='__cf'){ if(!isPend(j)) return false; } else if(s==='__corr'){ if(!CORR[j.item]) return false; } else if(s==='__ref'){ if(!isRef(j)) return false; } else if(s==='__nt'){ if(!(isRef(j)&&j.nt)) return false; } else if(s==='__sub2'){ if(j.sub!==2) return false; } else if(s==='Pendente'){ if(st(j)!=='Pendente') return false; } else if(s&&st(j)!==s) return false;
     if(words.length){ const h=(j.tagj+' '+j.peca+' '+j.lig+' '+j.tipo+' '+j.fila+' '+j.eixo+' '+j.elev+' '+j.dshort+' '+desOf(j).map(desLbl).join(' ')).toLowerCase(); if(!words.every(w=>/^1[12]\d\d[a-z]$/.test(w)? markOK(j,w,words) : (/^\d+$/.test(w)&&j.item==+w)||h.includes(w))) return false; }
-    return true; });
+    return true; }); WS.list=ordJ(WS.list);
 }
 function wsRenderList(){
   wsFilter();
@@ -4220,7 +4236,7 @@ function m3Build(meta,P,L,BP,BD){
   J.forEach(j=>{ const set=new Set(); (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[2].forEach(a=>set.add(a)); }); rowInst.set(j.item,set); new Set([...set].map(a=>REP.get(a))).forEach(a=>{ if(!instRows.has(a)) instRows.set(a,[]); instRows.get(a).push(j.item); });
     // peça da baixa = 1º TAG da junção padronizada; procura essa marca entre as peças da própria conexão
     const nmN=x=>String(x||'').replace(/^IFC\s+/,'').replace(/\?$/,'').split(' (')[0].split(' ou ')[0].trim();
-    const mk=nmN(String(j.tagj||j.peca||'').split(' / ')[0]) || null;
+    const mk=(()=>{ try{ const t=f5L(j).seq.find(x=>x&&x!=='XXXX'&&F5RX.test(x)); if(t) return t; }catch(e){} return nmN(String(j.tagj||j.peca||'').split(' / ')[0])||null; })(); // peça da baixa = 1ª peça da ligação no padrão F5 (a que chega)
     let cand=mk?[...set].filter(a=>nmN(instName[a])===mk):[];
     // 1º TAG não é uma marca do modelo (ex.: "Suporte da monovia 1198A (TAG não indicado)", "Estrutura"): usa a 1ª marca do TAG que existe na conexão
     if(!cand.length){ const toks=(String(j.peca||'')+' '+String(j.tagj||'')).match(/\b\d{4}[A-Z]{1,2}\b/g)||[]; for(const t of toks){ cand=[...set].filter(a=>nmN(instName[a])===t); if(cand.length) break; } }
@@ -4266,7 +4282,7 @@ function m3Build(meta,P,L,BP,BD){
   $('#t-focus').onclick=()=>{ if(M3.selBox) m3Frame(M3.selBox); else toast('Selecione uma conexão ou peça.'); };
   $('#t-in').onclick=()=>m3Dolly(0.7); $('#t-out').onclick=()=>m3Dolly(1.4);
   $('#t-status').onclick=()=>bxToggle(); $('#vbx').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); bxToggle(); }; $('#vcorr').onclick=()=>{ if(WS.corrLayer) m3CorrLayer(false); else m3CorrLayer(true); };
-  $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Peça com baixa</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span>'+((typeof MISSI!=='undefined'&&MISSI.size)?'<span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span>':'')+'<span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
+  $('#vlegend').innerHTML='<span><i style="background:#29C766"></i>Verde: baixa em todas as ligações da peça</span><span><i style="background:#9EBD33"></i>Verde abacate: baixa em parte das ligações da peça</span><span class="lp"><i style="background:#DB853A"></i>Peça pendente</span><span><i style="background:#9B7BFF"></i>Reforço / peça nova (projeto novo)</span><span><i style="background:#ED4D4D"></i>Substituída no projeto novo – não montar</span>'+((typeof MISSI!=='undefined'&&MISSI.size)?'<span><i style="background:#FF8C00"></i>Peça do desenho que falta no modelo 3D</span>':'')+'<span><i style="background:#B9BCC2"></i>Demais peças (sem baixa)</span>';
   bxInit();
   $('#v3d').onclick=()=>{ M3.plan=false; $('#v3d').classList.add('on'); $('#vplan').classList.remove('on'); m3View(M3.selBox||all,true,!!M3.selBox); };
   $('#vplan').onclick=()=>{ M3.plan=true; $('#vplan').classList.add('on'); $('#v3d').classList.remove('on'); m3View(M3.selBox||all,true,!!M3.selBox); };
@@ -4297,7 +4313,7 @@ function m3Recolor(){
   const dim=M3.highlighted.size>0;
   for(let e=0;e<M3.el.length;e++){
     const a=M3.elInst[e], ra=M3.REP.get(a); let c=m3Base(e);
-    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.16,0.78,0.40] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : k==='sub'? GONEC : k==='rf'? NEWC : GONEI.has(a)? GONEC : NEWI.has(a)? NEWC : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
+    if(WS.statusColors){ const k=BX.instSt.get(ra); c= k==='ok'? [0.16,0.78,0.40] : k==='pc'? [0.62,0.74,0.20] : k==='pd'? [0.86,0.52,0.22] : k==='ne'? [0.31,0.61,1.0] : k==='sub'? GONEC : k==='rf'? NEWC : GONEI.has(a)? GONEC : NEWI.has(a)? NEWC : [c[0]*0.92,c[1]*0.92,c[2]*0.94]; if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31]; m3SetElColor(e,c); continue; }
     if(M3.highlighted.has(a)) c=M3.mainSet? (M3.mainSet.has(a)?[1.0,0.78,0.22]:[0.30,0.66,1.0]) : (M3.picked&&M3.picked.has(a))?[1.0,0.84,0.28]:[0.82,0.60,0.31];
     else if(dim) c=[c[0]*0.40,c[1]*0.40,c[2]*0.42];
     m3SetElColor(e,c);
@@ -4342,8 +4358,7 @@ function bxApply(fit){
   neRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'ne'); });
   subRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'sub'); });
   rows.forEach(j=>{ if(isSub(j)) return; const a=mainInst.get(j.item); if(a==null) return; const falta=(mainRows.get(a)||[]).some(i=>!S.insp[i]); BX.instSt.set(a, falta?'pc':'ok'); });
-  // peça que nunca é a "peça da baixa" de nenhuma junta (só aparece como peça ligada, ex.: viga apoiada nas duas pontas): pinta pelas juntas em que ela entra
-  { const RS=new Set(rows.map(j=>j.item)); instRows.forEach((its,a)=>{ if(mainRows.has(a)||BX.instSt.has(a)) return; const R=its.map(i=>byItem.get(i)).filter(j=>j&&projOK(j)&&!isSub(j)); if(!R.some(j=>RS.has(j.item))) return; BX.instSt.set(a, R.every(j=>S.insp[j.item])?'ok':'pc'); }); }
+  // 29/12/2026: peça só fica verde com baixa dela mesma (é a peça da baixa da junta); peça que só entra como apoio/ligada não herda a cor das juntas vizinhas
   const T=M3.T, mk=M3.mk, m4=new T.Matrix4(), cG=new T.Color(0x1FD86A), cO=new T.Color(0xF5B342); let n=0; M3.mkItems=[]; let sem=0;
   const MKN=mk.instanceMatrix.count, B=M3.bolts, usado=new Set();
   const put=(j,col)=>{ let ok=false; (j.conns||[]).forEach(ci=>{ const c=M3.meta.conns[ci]; if(!c) return; c[0].forEach(bi=>{ ok=true; if(n>=MKN||usado.has(bi)) return; usado.add(bi); m4.makeTranslation(B[bi*3],B[bi*3+1],B[bi*3+2]); mk.setMatrixAt(n,m4); mk.setColorAt(n,col); M3.mkItems[n]=j.item; n++; }); }); return ok; };
@@ -4541,7 +4556,7 @@ function m3HighlightRow(item,fly){
 // separa a peça da baixa (amarela) das peças ligadas (azul) e escreve o TAG em cima de cada uma
 function m3MarkMain(j){ if(!M3||!M3.highlighted.size) return;
   const mk=s=>(String(s||'').match(/\b\d{3,5}[A-Z]{1,2}\b/g)||[]);
-  const mainM=mk(tagMain(j,wsW()))[0], hl=[...M3.highlighted]; let main=new Set();
+  const mainM=wsMainTag(j)||mk(tagMain(j,wsW()))[0], hl=[...M3.highlighted]; let main=new Set();
   if(mainM) hl.forEach(a=>{ if(M3.instName[a]===mainM) main.add(a); });
   if(!main.size&&mainInst.has(j.item)){ const a=mainInst.get(j.item); (M3.TW.get(a)||[a]).forEach(b=>{ if(M3.highlighted.has(b)) main.add(b); }); }
   if(!main.size||main.size===hl.length) { m3Recolor(); return; }
