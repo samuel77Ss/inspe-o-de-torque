@@ -85,14 +85,47 @@ function render(){
    <td class="muted">${esc([r.origem,r.motivo,r.substituidoPor?'substituído por '+r.substituidoPor:'',r.alterNome?('alterado por '+r.alterNome+' '+dt(r.alterQuando)):''].filter(Boolean).join(' · '))}</td>
    ${adm?`<td>${r.status==='emitido'?`<button class="sm" data-c="${esc(r.numero)}">Cancelar</button> <button class="sm" data-s="${esc(r.numero)}">Substituído</button>`:''}</td>`:''}</tr>`).join(''):`<tr><td colspan="8" class="muted">Nenhum relatório emitido pela numeração central ainda. Os próximos relatórios gerados no INDUX aparecem aqui.</td></tr>`}
   </tbody></table>
+  ${adm?`<h2>Organizar os relatórios já emitidos por área</h2>
+  <div class="note">Junta os relatórios que já existem (projeto antigo e reforço) de todas as CWAs da mesma área numa sequência só, em ordem da data da 1ª baixa de cada relatório. As baixas continuam as mesmas; muda só o nº do relatório. O nº anterior fica guardado na baixa e no histórico. Quem já imprimiu algum relatório precisa imprimir de novo.</div>
+  <div class="bar"><button class="gold" id="og-prev">Montar prévia</button><span class="muted" id="og-msg"></span></div><div id="og-out"></div>`:''}
   <h2>Áreas oficiais – Unidade 0</h2>
   <div class="bar"><input id="aq" placeholder="Buscar código ou descrição" style="min-width:300px"></div>
   <table id="at"><thead><tr><th style="width:90px">Código</th><th>Descrição da área</th><th>CWAs vinculadas</th></tr></thead><tbody></tbody></table>`;
   $('#fa').onchange=e=>{ FIL.area=e.target.value; render(); }; $('#fs').onchange=e=>{ FIL.st=e.target.value; render(); }; $('#rl').onclick=load;
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{ const m=prompt(`Cancelar o relatório ${b.dataset.c}?\nO número não volta a ser usado.\n\nMotivo:`); if(!m) return; await CLOUD.statusRel(b.dataset.c,'cancelado',m,''); load(); });
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{ const s=prompt(`Relatório ${b.dataset.s} foi substituído por qual número?`); if(!s) return; const m=prompt('Motivo da substituição:')||''; await CLOUD.statusRel(b.dataset.s,'substituido',m,s.trim()); load(); });
+  if(adm){ $('#og-prev').onclick=ogPrevia; }
   const fillA=()=>{ const q=($('#aq').value||'').toLowerCase(); $('#at tbody').innerHTML=Object.entries(A.codes).filter(([c,d])=>!q||c.includes(q)||d.toLowerCase().includes(q)).map(([c,d])=>{ const cw=A.cwasDaArea(c); return `<tr><td><b>${c}</b></td><td>${esc(d)}</td><td>${cw.map(x=>'CWA '+x).join(', ')}</td></tr>`; }).join(''); };
   $('#aq').oninput=fillA; fillA();
+}
+
+let OG=null;
+async function ogPrevia(){
+  $('#og-msg').textContent='Lendo as baixas de todas as CWAs…'; $('#og-out').innerHTML='';
+  let BX; try{ BX=await CLOUD.baixasDe(A.ativas.map(c=>A.suf(c))); }catch(e){ $('#og-msg').textContent='Erro ao ler as baixas: '+(e.code||e.message); return; }
+  const T=A.tipo, porArea=new Map();
+  A.ativas.forEach(c=>{ const suf=A.suf(c), cod=A.cwa[c].cod, m=new Map();
+    Object.entries(BX[suf]||{}).forEach(([id,v])=>{ const r=String(v.r||''); if(!r) return; if(!m.has(r)) m.set(r,{cwa:c,suf,r,itens:[],datas:[]}); const g=m.get(r); g.itens.push(id); if(v.d) g.datas.push(v.d); });
+    m.forEach(g=>{ g.primeira=g.datas.sort()[0]||'9999'; g.ultima=g.datas.sort().slice(-1)[0]||''; g.antes=/^\d+$/.test(g.r)? A.legado+'-RTE-'+g.r : g.r; g.n=+(String(g.r).match(/(\d+)$/)||[0,0])[1]; if(!porArea.has(cod)) porArea.set(cod,[]); porArea.get(cod).push(g); }); });
+  const plano=[];
+  [...porArea.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([cod,L])=>{
+    L.sort((a,b)=>a.primeira.localeCompare(b.primeira)||a.cwa.localeCompare(b.cwa)||a.n-b.n);
+    const rels=[], troca=[]; L.forEach((g,i)=>{ const num=A.fmt(cod,T,i+1); g.novo=num; rels.push({numero:num,seq:i+1,cwa:g.cwa,local:A.cwa[g.cwa].local,antes:[g.antes],primeira:g.primeira}); if(g.r!==num) g.itens.forEach(it=>troca.push({suf:g.suf,item:it,r:num,antes:g.r})); });
+    const novos=new Set(rels.map(r=>r.numero)), velhos=REL.filter(r=>r.area===cod&&!novos.has(r.numero)&&r.status==='emitido').map(r=>r.numero);
+    const atual=(SEQ[cod+'-'+T]||{}).ultimo||0;
+    plano.push({area:cod,tipo:T,ultimo:Math.max(L.length,atual),rels,troca,velhos,L});
+  });
+  OG=plano;
+  const muda=plano.reduce((s,p)=>s+p.troca.length,0);
+  $('#og-msg').textContent=`${plano.reduce((s,p)=>s+p.L.length,0)} relatório(s) em ${plano.length} área(s) · ${muda} baixa(s) mudam de nº`;
+  $('#og-out').innerHTML=plano.map(p=>`<h3 style="margin:16px 0 6px;font-size:14px">Área ${p.area} – ${esc(A.codes[p.area]||'')} · ${p.L.length} relatório(s) · próximo novo: ${A.fmt(p.area,p.tipo,p.ultimo+1)}</h3>
+   <table><thead><tr><th>Novo nº</th><th>Antes</th><th>CWA</th><th>1ª baixa</th><th>Última baixa</th><th>Baixas</th></tr></thead><tbody>
+   ${p.L.map(g=>`<tr><td><b>${esc(g.novo)}</b></td><td class="${g.antes===g.novo?'muted':''}">${esc(g.antes)}${g.antes===g.novo?' (igual)':''}</td><td>CWA ${g.cwa} · ${esc(A.cwa[g.cwa].local)}</td><td>${esc(g.primeira==='9999'?'—':g.primeira.split('-').reverse().join('/'))}</td><td>${esc((g.ultima||'').split('-').reverse().join('/'))}</td><td>${g.itens.length}</td></tr>`).join('')}</tbody></table>`).join('')
+   + (muda?`<div class="bar" style="margin-top:14px"><button class="gold" id="og-go">Aplicar a renumeração</button><span class="muted">Grava no banco para todas as CWAs.</span></div>`:'<div class="note" style="margin-top:12px">Já está tudo em sequência por área – nada para mudar.</div>');
+  if(muda) $('#og-go').onclick=async()=>{ if(!confirm(`Aplicar a renumeração?\n\n${muda} baixa(s) vão mudar de nº de relatório em ${plano.length} área(s).\nO nº anterior fica guardado.`)) return;
+    $('#og-go').disabled=true; $('#og-msg').textContent='Gravando…';
+    try{ await CLOUD.aplicarOrganizacao(OG.map(p=>({area:p.area,tipo:p.tipo,ultimo:p.ultimo,rels:p.rels,troca:p.troca,velhos:p.velhos}))); $('#og-msg').textContent='Renumeração aplicada.'; await load(); }
+    catch(e){ $('#og-msg').textContent='Não foi possível gravar: '+(e.code||e.message)+' – confira se as regras novas do Firebase foram publicadas e se você é administrador.'; $('#og-go').disabled=false; } };
 }
 CLOUD.init({ onUser:u=>{ $('#who').textContent=u?(u.nome||u.email)+(CLOUD.isAdmin?' · administrador':''):''; if(u) setTimeout(load,300); else loginView(); }, onStatus:()=>{} });
 </script>

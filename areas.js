@@ -7,7 +7,7 @@ window.INDUX_AREAS = {
   cwa: {
     '01': { cod:'0410', local:'Tanque de Polpa' },
     '02': { cod:'0717', local:'Pipe Rack Trecho 6' },
-    '06': { cod:'0416', local:'2ª Classificação – Remoagem', renumerar:true },
+    '06': { cod:'0416', local:'2ª Classificação – Remoagem' },
     '10': { cod:'0717', local:'Pipe Rack Trecho 5' },
     '12': { cod:'0717', local:'Pipe Rack Trecho 1' },
     '26': { cod:'0717', local:'Pipe Rack Trecho 2' },
