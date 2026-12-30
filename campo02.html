@@ -759,7 +759,8 @@ const tqT=j=>j&&j.tqn?TQN:TQ;  // reforço usa a tabela nova; o resto continua c
 const isSub=j=>j.sub===1, isRef=j=>!!j.ref;
 const SUBI='<svg class="tri" viewBox="0 0 24 24" fill="none" stroke="#FF6B6B" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="Substituída no projeto novo"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8M16 8l-8 8"/></svg>';
 const REFB='<span class="pill ref">Reforço</span>';
-let TM=TM_BASE.map(a=>({n:a[0],emin:a[2],emax:a[3],cal:a[8],val:a[9],cert:a[11],emp:a[12]||'LOCMAIS'}));
+const TM_RET=['A001.099','7434','7433']; // 30/12/2026: recolhidos (devolvidos) – ficam como Recolhido em qualquer versão/lista, mantendo nº, escala e certificado nas baixas antigas
+let TM=TM_BASE.map(a=>({n:a[0],emin:a[2],emax:a[3],cal:a[8],val:a[9],cert:a[11],emp:a[12]||'LOCMAIS',rec:TM_RET.includes(a[0])?'2026-12-29':''}));
 let INSP={};          // item -> baixa (da nuvem)
 const P=JSON.parse(localStorage.getItem('torque_campo_prefs')||'{}'); // preferências do aparelho
 const saveP=()=>localStorage.setItem('torque_campo_prefs',JSON.stringify(P));
@@ -1234,7 +1235,7 @@ CLOUD.init({
   onBaixas:map=>{ INSP={}; Object.entries(map).forEach(([k,v])=>INSP[+k]=v); if(started){ renderList(); if(cur) renderJ(); } updStatus(); },
   onNE:m=>{ NE={}; Object.entries(m||{}).forEach(([k,v])=>NE[+k]=v); if(started){ renderList(); if(cur&&$('#sheet').dataset.mode==='j'&&$('#sheet').classList.contains('on')) renderJ(); } },
   onCorr:m=>{ CORR={}; Object.entries(m||{}).forEach(([k,v])=>CORR[+k]=v); applyCorr(); if(started){ renderList(); if(cur&&$('#sheet').dataset.mode==='j'&&$('#sheet').classList.contains('on')) renderJ(); } },
-  onTm:l=>{ if(Array.isArray(l)&&l.length){ const TDEL=l.filter(t=>t&&t.del).map(t=>t.n); TM=l.filter(t=>t&&!t.del).map(t=>({n:t.n,emin:t.emin,emax:t.emax,cal:t.cal,val:t.val,cert:t.cert,emp:t.emp||'LOCMAIS',rec:t.rec||''})); TM_BASE.forEach(a=>{ if(!TDEL.includes(a[0])&&!TM.some(t=>t.n===a[0])) TM.push({n:a[0],emin:a[2],emax:a[3],cal:a[8],val:a[9],cert:a[11],emp:a[12]||'LOCMAIS'}); }); } },
+  onTm:l=>{ if(Array.isArray(l)&&l.length){ const TDEL=l.filter(t=>t&&t.del).map(t=>t.n); TM=l.filter(t=>t&&!t.del).map(t=>({n:t.n,emin:t.emin,emax:t.emax,cal:t.cal,val:t.val,cert:t.cert,emp:t.emp||'LOCMAIS',rec:t.rec||''})); TM_BASE.forEach(a=>{ if(!TDEL.includes(a[0])&&!TM.some(t=>t.n===a[0])) TM.push({n:a[0],emin:a[2],emax:a[3],cal:a[8],val:a[9],cert:a[11],emp:a[12]||'LOCMAIS'}); }); TM.forEach(t=>{ if(TM_RET.includes(t.n)&&!t.rec) t.rec='2026-12-29'; }); } },
   onStatus:e=>{ if(e) toast(e); updStatus(); }
 });
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw-campo.js').catch(()=>{});
