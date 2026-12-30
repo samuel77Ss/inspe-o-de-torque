@@ -127,6 +127,53 @@
     if(C.mode==='firebase') return FB.setDoc(FB.doc(db,'config','relatorios'+SUF),{ultimo:n||0, upd:FB.serverTimestamp(), por:C.user?C.user.email:'', reiniciado:true});
     const o=dLoad(); o.relSeq=n||0; dSave(o);
   };
+  // ---------------- NUMERAÇÃO CENTRAL POR ÁREA (30/12/2026) ----------------
+  // relseq/{AREA}-{TIPO} = contador da área (todas as CWAs da área usam o mesmo); relatorios/{nº} = histórico de emissão (não se apaga).
+  const RDK='indux_demo_rel_v1';
+  const rLoad=()=>{ try{ return JSON.parse(localStorage.getItem(RDK))||{seq:{},rel:{}}; }catch(e){ return {seq:{},rel:{}}; } };
+  const rSave=o=>localStorage.setItem(RDK,JSON.stringify(o));
+  const rFmt=(cod,tipo,n)=>cod+'-'+tipo+'-'+String(n).padStart(4,'0');
+  // o=minimo (maior nº já usado nas baixas desta CWA), legSufs (CWAs da área com contador antigo), cwa, local
+  C.nextRelArea = async function(cod, tipo, o){ o=o||{};
+    const quem={ por:C.user?C.user.email:'', nome:C.user?C.user.nome||'':'' };
+    if(C.mode==='firebase'){
+      const sref=FB.doc(db,'relseq',cod+'-'+tipo);
+      return await FB.runTransaction(db, async tx=>{
+        const s=await tx.get(sref); let base=s.exists()? (s.data().ultimo||0) : 0;
+        if(!s.exists()){ for(const suf of (o.legSufs||[])){ try{ const l=await tx.get(FB.doc(db,'config','relatorios'+suf)); if(l.exists()) base=Math.max(base,l.data().ultimo||0); }catch(e){} } }
+        let n=Math.max(base, o.minimo||0)+1, num=rFmt(cod,tipo,n);
+        for(let k=0;k<50;k++){ const ex=await tx.get(FB.doc(db,'relatorios',num)); if(!ex.exists()) break; n++; num=rFmt(cod,tipo,n); }   // nunca reutiliza nº já emitido
+        tx.set(sref,{ ultimo:n, area:cod, tipo, upd:FB.serverTimestamp(), por:quem.por });
+        tx.set(FB.doc(db,'relatorios',num),{ numero:num, area:cod, tipo, seq:n, cwa:o.cwa||CWAID, local:o.local||'', status:'emitido', emitido:FB.serverTimestamp(), por:quem.por, nome:quem.nome, origem:o.origem||'' });
+        return num; });
+    }
+    const x=rLoad(), k=cod+'-'+tipo; let n=Math.max(x.seq[k]||0, o.minimo||0)+1; while(x.rel[rFmt(cod,tipo,n)]) n++;
+    const num=rFmt(cod,tipo,n); x.seq[k]=n; x.rel[num]={ numero:num, area:cod, tipo, seq:n, cwa:o.cwa||CWAID, local:o.local||'', status:'emitido', emitido:new Date().toISOString(), por:quem.por, nome:quem.nome, origem:o.origem||'' }; rSave(x); return num;
+  };
+  // registra nºs que já existem (ex.: renumeração 0717 → 0416) sem gerar novos; ajusta o contador da área
+  C.registrarRel = async function(cod, tipo, lista, o){ o=o||{};
+    const quem={ por:C.user?C.user.email:'', nome:C.user?C.user.nome||'':'' };
+    if(C.mode==='firebase'){
+      const sref=FB.doc(db,'relseq',cod+'-'+tipo);
+      return await FB.runTransaction(db, async tx=>{
+        const s=await tx.get(sref); const atual=s.exists()?(s.data().ultimo||0):0; const novos=[];
+        for(const r of lista){ const ex=await tx.get(FB.doc(db,'relatorios',r.numero)); if(!ex.exists()) novos.push(r); }
+        const mx=Math.max(atual,...lista.map(r=>r.seq||0));
+        if(mx!==atual) tx.set(sref,{ ultimo:mx, area:cod, tipo, upd:FB.serverTimestamp(), por:quem.por });
+        novos.forEach(r=>tx.set(FB.doc(db,'relatorios',r.numero),{ numero:r.numero, area:cod, tipo, seq:r.seq, cwa:o.cwa||CWAID, local:o.local||'', status:'emitido', emitido:FB.serverTimestamp(), por:quem.por, nome:quem.nome, origem:r.origem||'' }));
+        return novos.length; });
+    }
+    const x=rLoad(), k=cod+'-'+tipo; let c=0; lista.forEach(r=>{ if(!x.rel[r.numero]){ x.rel[r.numero]={ numero:r.numero, area:cod, tipo, seq:r.seq, cwa:o.cwa||CWAID, local:o.local||'', status:'emitido', emitido:new Date().toISOString(), por:quem.por, nome:quem.nome, origem:r.origem||'' }; c++; } x.seq[k]=Math.max(x.seq[k]||0,r.seq||0); }); rSave(x); return c;
+  };
+  C.relSeqs = async function(){ if(C.mode==='firebase'){ const q=await FB.getDocs(FB.collection(db,'relseq')); const m={}; q.forEach(d=>m[d.id]=d.data()); return m; } const x=rLoad(); const m={}; Object.entries(x.seq).forEach(([k,v])=>m[k]={ultimo:v}); return m; };
+  C.relLista = async function(){ if(C.mode==='firebase'){ const q=await FB.getDocs(FB.collection(db,'relatorios')); const L=[]; q.forEach(d=>L.push(d.data())); return L; } return Object.values(rLoad().rel); };
+  C.legadoSeqs = async function(sufs){ const m={}; if(C.mode!=='firebase') return m; for(const suf of sufs){ try{ const s=await FB.getDoc(FB.doc(db,'config','relatorios'+suf)); if(s.exists()) m[suf]=s.data().ultimo||0; }catch(e){} } return m; };
+  // cancelar / substituir: o nº nunca volta a ser usado; fica o motivo e quem fez (só administrador)
+  C.statusRel = async function(numero, status, motivo, subst){
+    const d={ status, motivo:motivo||'', substituidoPor:subst||'', alterPor:C.user?C.user.email:'', alterNome:C.user?C.user.nome||'':'' };
+    if(C.mode==='firebase'){ d.alterQuando=FB.serverTimestamp(); return FB.setDoc(FB.doc(db,'relatorios',numero), d, {merge:true}); }
+    const x=rLoad(); x.rel[numero]=Object.assign(x.rel[numero]||{numero}, d, {alterQuando:new Date().toISOString()}); rSave(x); return Promise.resolve();
+  };
   // ---------------- PONTOS DE MELHORIA (inspetores relatam dificuldade + solução; todas as CWAs numa coleção só) ----------------
   let MW=null;
   C.watchMelhorias = function(cb){ MW=cb;
