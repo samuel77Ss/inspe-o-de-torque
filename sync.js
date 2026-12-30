@@ -174,6 +174,36 @@
     if(C.mode==='firebase'){ d.alterQuando=FB.serverTimestamp(); return FB.setDoc(FB.doc(db,'relatorios',numero), d, {merge:true}); }
     const x=rLoad(); x.rel[numero]=Object.assign(x.rel[numero]||{numero}, d, {alterQuando:new Date().toISOString()}); rSave(x); return Promise.resolve();
   };
+  // ---------------- ORGANIZAÇÃO DOS RELATÓRIOS JÁ EMITIDOS POR ÁREA (30/12/2026) ----------------
+  // lê as baixas de todas as CWAs (antigo e reforço) para montar a sequência única de cada área
+  C.baixasDe = async function(sufs){ const out={};
+    for(const suf of sufs){
+      if(C.mode==='firebase'){ const q=await FB.getDocs(FB.collection(db,'baixas'+suf)); const m={}; q.forEach(d=>m[d.id]=d.data()); out[suf]=m; }
+      else { try{ out[suf]=(JSON.parse(localStorage.getItem('torque_demo_cloud_v1'+suf))||{}).baixas||{}; }catch(e){ out[suf]={}; } }
+    } return out; };
+  // plano = [{area,tipo,ultimo, rels:[{numero,seq,cwa,local,antes,primeira}], troca:[{suf,item,r}], velhos:[numero]}]
+  C.aplicarOrganizacao = async function(plano){
+    const quem={ por:C.user?C.user.email:'', nome:C.user?C.user.nome||'':'' };
+    if(C.mode==='firebase'){
+      const ops=[];
+      plano.forEach(p=>{
+        p.troca.forEach(t=>ops.push(b=>b.set(FB.doc(db,'baixas'+t.suf,String(t.item)),{ r:t.r, rAntes:t.antes, rReorg:FB.serverTimestamp() },{merge:true})));
+        p.rels.forEach(r=>ops.push(b=>b.set(FB.doc(db,'relatorios',r.numero),{ numero:r.numero, area:p.area, tipo:p.tipo, seq:r.seq, cwa:r.cwa, local:r.local||'', status:'emitido', emitido:FB.serverTimestamp(), primeiraBaixa:r.primeira||'', por:quem.por, nome:quem.nome, origem:'organizado por área em 30/12/2026 (antes: '+r.antes.join(', ')+')' })));
+        p.velhos.forEach(n=>ops.push(b=>b.set(FB.doc(db,'relatorios',n),{ status:'substituido', motivo:'renumeração por área em 30/12/2026', alterPor:quem.por, alterNome:quem.nome, alterQuando:FB.serverTimestamp() },{merge:true})));
+        ops.push(b=>b.set(FB.doc(db,'relseq',p.area+'-'+p.tipo),{ ultimo:p.ultimo, area:p.area, tipo:p.tipo, upd:FB.serverTimestamp(), por:quem.por, reorganizado:true }));
+      });
+      for(let i=0;i<ops.length;i+=400){ const b=FB.writeBatch(db); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit(); }
+      await FB.addDoc(FB.collection(db,'historico'),{ cwa:'todas', acao:'numeração de relatórios organizada por área', por:quem.por, quando:FB.serverTimestamp(), dados:{ areas:plano.map(p=>({area:p.area,total:p.rels.length})) } });
+      return ops.length;
+    }
+    const x=rLoad();
+    plano.forEach(p=>{
+      p.troca.forEach(t=>{ const k='torque_demo_cloud_v1'+t.suf; const o=JSON.parse(localStorage.getItem(k)||'{"baixas":{}}'); if(o.baixas&&o.baixas[t.item]){ o.baixas[t.item].r=t.r; o.baixas[t.item].rAntes=t.antes; } localStorage.setItem(k,JSON.stringify(o)); });
+      p.velhos.forEach(n=>{ if(x.rel[n]) Object.assign(x.rel[n],{status:'substituido',motivo:'renumeração por área em 30/12/2026'}); });
+      p.rels.forEach(r=>{ x.rel[r.numero]={ numero:r.numero, area:p.area, tipo:p.tipo, seq:r.seq, cwa:r.cwa, local:r.local||'', status:'emitido', emitido:new Date().toISOString(), primeiraBaixa:r.primeira||'', por:quem.por, nome:quem.nome, origem:'organizado por área em 30/12/2026 (antes: '+r.antes.join(', ')+')' }; });
+      x.seq[p.area+'-'+p.tipo]=p.ultimo; });
+    rSave(x); setTimeout(demoEmit,0); return 1;
+  };
   // ---------------- PONTOS DE MELHORIA (inspetores relatam dificuldade + solução; todas as CWAs numa coleção só) ----------------
   let MW=null;
   C.watchMelhorias = function(cb){ MW=cb;
