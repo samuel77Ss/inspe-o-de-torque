@@ -2871,7 +2871,7 @@ const torqueTxt = (j,k)=> isMan(j)? 'Aperto manual' : diams(j).map(d=>{const t=t
 const pares = j=>{ const a=String(j.diam||'').split(' / '), b=String(j.comp||'').split(' / '); return a.map((d,i)=>d? ((b[i]==='—')? d+' (chumbador)' : d+' x '+(b[i]||'?')):'').filter(Boolean); };
 const J = BASE.map((r,i)=>{const o={item:i+1}; COLS.forEach((k,j)=>o[k]=r[j]); o.qtd = (o.qtd===''||o.qtd==null)?null:Number(o.qtd); o.sub=+o.sub||0; o.ref=+o.ref||0; o.tqn=+o.tqn||0; o.nt=+o.nt||0; o.dshort=o.ref?'Reforço':String(o.des).slice(-4); o.tagj=o.tagj||(o.peca+' / '+o.lig); o.dref=o.dref||''; return o;}).filter(o=>!o.rep);
 // TAG / junção padronizado: 1º a peça da baixa, depois talas/gussets, por último o apoio; o TAG pesquisado vai para a frente
-function mainTag5(j){ try{ const t=f5L(j).seq.find(x=>x&&x!=='XXXX'&&F5RX.test(x)); if(t) return t; }catch(e){} const m=String(tagMain(j,[])||'').match(F5RX); return m?m[0]:''; }
+function mainTag5(j){ { const c=CORR[j.item]; if(c&&c.tipo==='corrigida'){ const t=String(j.tagj||'').split(' / ')[0].trim().split(/[\s(]/)[0].replace(/\?$/,''); if(F5RX.test(t)) return t; } } try{ const t=f5L(j).seq.find(x=>x&&x!=='XXXX'&&F5RX.test(x)); if(t) return t; }catch(e){} const m=String(tagMain(j,[])||'').match(F5RX); return m?m[0]:''; }
 function wsMainTag(j){ const w=wsW(); if(w.length){ const m=String(tagMain(j,w)||'').match(F5RX); if(m&&w.some(x=>x.toLowerCase()===m[0].toLowerCase())) return m[0]; } return mainTag5(j); }
 function wsW(){ return (WS.words&&WS.words.length)? WS.words : (WS.pickWord? [String(WS.pickWord).toLowerCase()] : []); }
 function tagToks(j,words){ let t=String(j.tagj).split(' / '); if(words&&words.length){ const k=t.findIndex(x=>words.some(w=>w.length>=3&&x.toLowerCase().includes(w))); if(k>0) t=[t[k],...t.slice(0,k),...t.slice(k+1)]; } return t; }
@@ -2887,6 +2887,7 @@ const dtBR2=v=>{ try{ const d=v&&v.toDate?v.toDate():new Date(v); return isNaN(d
 function applyCorr(){ J.forEach(j=>{ if(!j._o) j._o={qtd:j.qtd,tagj:j.tagj,diam:j.diam,comp:j.comp,tipo:j.tipo}; Object.assign(j,j._o); const c=CORR[j.item];
   if(c&&c.tipo==='corrigida'){ if(c.qtd!=null&&c.qtd!=='') j.qtd=Number(c.qtd); ['tagj','diam','comp'].forEach(k=>{ if(c[k]) j[k]=c[k]; }); if(c.lig) j.tipo=c.lig; } }); }
 applyCorr();
+{ const _ac0=applyCorr; applyCorr=function(){ _ac0(); try{ corrSync(); }catch(e){ console.warn('corrSync',e); } }; }
 // busca por marca: a 1ª marca digitada tem que ser a peça da baixa (1º TAG); as outras podem estar em qualquer lugar da junção.
 // Junta sem marca na peça principal (ex.: TAG não legível) aceita a marca em qualquer posição.
 function markOK(j,w,ws){ return String(j.tagj).toLowerCase().includes(w); }
@@ -4008,10 +4009,18 @@ function tpOpts(list,cur,lab){ const m=new Map(); list.forEach(j=>{ const c=tpCa
   const L=[...m.keys()].sort((a,b)=>(tpRank(a)-tpRank(b))||_nat(a,b));
   return `<option value="">${lab}</option>`+L.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>${esc(c)} (${m.get(c)})</option>`).join(''); }
 
+// 30/12/2026: juntas da peça = as do 3D + as que citam o TAG dela na ligação (inclusive corrigidas no campo), perto da peça
+const _pcBox=new Map();
+function pieceItems(a){ const base=instRows.get(a)||[]; if(!M3||a==null) return base; const nm=M3.instName[a]; if(!nm) return base;
+  let box=_pcBox.get(a); if(!box){ box=m3InstBox(M3.TW.get(a)||[a]).clone().expandByScalar(1.0); _pcBox.set(a,box); }
+  const set=new Set(base);
+  J.forEach(j=>{ if(set.has(j.item)) return; if(!(CORR[j.item]&&CORR[j.item].tipo==='corrigida') && j.conns&&j.conns.length) return; const toks=String(j.tagj||'').split(' / ').map(t=>t.trim().split(/[\s(]/)[0].replace(/\?$/,'')); if(!toks.includes(nm)) return;
+    const c=M3.rowCent&&M3.rowCent.get(j.item); if(c&&!box.containsPoint(c)) return; set.add(j.item); });
+  return [...set]; }
 function wsFilter(){
   const q=$('#wq').value.trim().toLowerCase(), d=$('#wdes').value, s=$('#wst').value, words=q?q.split(/\s+/):[];
   WS.words=words;
-  const instSet = WS.inst!=null? new Set(instRows.get(WS.inst)||[]) : null;
+  const instSet = WS.inst!=null? new Set(pieceItems(WS.inst)) : null;
   const fel=$('#wel').value, ffi=$('#wfi').value, fex=$('#wex').value, ftp=($('#wtp')||{}).value||'';
   WS.list=J.filter(j=>{
     if(ftp&&tpCat(j)!==ftp) return false;
@@ -4037,7 +4046,7 @@ function wsRenderList(){
   $('#wbody').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>wsSelect(+tr.dataset.i,true));
   $('#wpg').textContent=`${fmt(WS.list.length)} conexões · página ${WS.page+1} de ${pages}`;
   $('#wprev').disabled=WS.page===0; $('#wnext').disabled=WS.page>=pages-1;
-  $('#wchip').innerHTML = WS.inst!=null? `<span class="chip">${IC.piece.replace('<svg','<svg style="width:15px;height:15px"')} Peça <b>${esc(M3?M3.instName[WS.inst]:'')}</b> · ${fmt((instRows.get(WS.inst)||[]).length)} junta(s) <button id="wclr" title="Mostrar todas">×</button></span>`:'';
+  $('#wchip').innerHTML = WS.inst!=null? `<span class="chip">${IC.piece.replace('<svg','<svg style="width:15px;height:15px"')} Peça <b>${esc(M3?M3.instName[WS.inst]:'')}</b> · ${fmt(pieceItems(WS.inst).length)} junta(s) <button id="wclr" title="Mostrar todas">×</button></span>`:'';
   if(WS.inst!=null) $('#wclr').onclick=()=>{ WS.inst=null; wsRenderList(); };
 }
 function wsProgress(){
@@ -4047,7 +4056,7 @@ function wsProgress(){
 function wsConnCard(){
   const j=WS.cur?byItem.get(WS.cur):null;
   if(!j){
-    if(WS.inst!=null && M3){ const n=(instRows.get(WS.inst)||[]).length;
+    if(WS.inst!=null && M3){ const n=pieceItems(WS.inst).length;
       $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Peça selecionada<span style="margin-left:auto"><button class="clrsel" onclick="wsClearSel()" title="Limpar seleção (Esc)">✕ Limpar</button></span></div><div class="tagbig">${esc(M3.instName[WS.inst])}</div><div class="ligtxt">${esc(M3.instType[WS.inst])}</div><div class="cgrid"><div class="full"><small>Juntas desta peça</small>${n?fmt(n)+' – escolha na lista abaixo':'Nenhuma junta mapeada para esta peça'}</div></div>`;
     } else $('#conn-card').innerHTML=`<div class="chd">${IC.bolt} Conexão selecionada</div><div class="empty" style="padding:22px 6px">Nenhuma conexão selecionada.<br><span style="font-size:12.5px">Clique numa peça no 3D ou numa linha da lista.</span></div>`;
     $('#tq-card').innerHTML=`<div class="tqcards"><div>${IC.gauge}<div><small>Torque especificado</small><b>—</b></div></div><div>${IC.check.replace('<svg','<svg style="color:var(--line2)"')}<div><small>Torque realizado</small><b>—</b></div></div></div>`;
@@ -4246,7 +4255,7 @@ function m3Build(meta,P,L,BP,BD){
         if(n){ x/=n; y/=n; z/=n; const dB=b=>Math.hypot(Math.max(b[0]-x,0,x-b[3]),Math.max(b[1]-y,0,y-b[4]),Math.max(b[2]-z,0,z-b[5])); a=cand.reduce((m,c)=>dB(ib.get(c))<dB(ib.get(m))?c:m,cand[0]); } }
       if(a!=null){ a=REP.get(a); mainInst.set(j.item,a); if(!mainRows.has(a)) mainRows.set(a,[]); mainRows.get(a).push(j.item); } } });
   J.forEach(j=>{ let x=0,y=0,z=0,n=0; (j.conns||[]).forEach(ci=>{ const c=meta.conns[ci]; if(c) c[0].forEach(bi=>{ x+=bolts[bi*3]; y+=bolts[bi*3+1]; z+=bolts[bi*3+2]; n++; }); }); if(n) M3.rowCent.set(j.item,[x/n,y/n,z/n]); });
-  m3Resize(); new ResizeObserver(m3Resize).observe(wrap);
+  try{ corrSync(); }catch(err){ console.warn(err); } m3Resize(); new ResizeObserver(m3Resize).observe(wrap);
   { const vw=$('#viewer'), fb=$('#t-fs'), rb=$('#t-rot');
     const setRot=on=>{ controls.autoRotate=on; controls.autoRotateSpeed=1.6; rb&&rb.classList.toggle('on',on); };
     if(rb) rb.onclick=()=>setRot(!controls.autoRotate);
@@ -4571,13 +4580,22 @@ function m3Labels(L){ if(!M3) return; (M3.lbls||[]).forEach(x=>x.el.remove()); M
 function m3LblPos(){ if(!M3||!M3.lbls||!M3.lbls.length) return; const cv=M3.renderer.domElement, w=cv.clientWidth, h=cv.clientHeight, ox=cv.offsetLeft, oy=cv.offsetTop; if(!w||!h||cv.offsetParent===null){ M3.lbls.forEach(x=>x.el.style.display='none'); return; }
   M3.lbls.forEach(x=>{ const v=x.p.clone().project(M3.camera); const vis=v.z<1&&v.x>-1.1&&v.x<1.1&&v.y>-1.1&&v.y<1.1; x.el.style.display=vis?'block':'none'; if(vis){ x.el.style.left=(ox+(v.x+1)/2*w)+'px'; x.el.style.top=(oy+(1-v.y)/2*h)+'px'; } }); }
 // peças que o campo colocou no TAG corrigido e que não estavam na ligação do modelo: acha pela marca, a mais perto da junta
+// 30/12/2026: ligação corrigida no campo passa a valer em tudo – peças do 3D, peça da baixa (1º TAG digitado, amarela), lista da peça e cores do Ver baixas
+function corrSync(){ if(!M3||typeof rowInst==='undefined') return;
+  J.forEach(j=>{ const c=CORR[j.item]; if(!(c&&c.tipo==='corrigida')) return;
+    const set=rowInst.get(j.item)||new Set(); corrInsts(j,[...set]).forEach(a=>{ set.add(a); const ra=M3.REP.get(a)??a; if(!instRows.has(ra)) instRows.set(ra,[]); if(!instRows.get(ra).includes(j.item)) instRows.get(ra).push(j.item); }); rowInst.set(j.item,set);
+    const first=String(j.tagj||'').split(' / ')[0].trim().split(/[\s(]/)[0].replace(/\?$/,''); const cand=[...set].filter(a=>M3.instName[a]===first);
+    if(!cand.length) return; const a=M3.REP.get(cand[0])??cand[0], old=mainInst.get(j.item); if(old===a) return;
+    if(old!=null){ const L=mainRows.get(old); if(L){ const k=L.indexOf(j.item); if(k>=0) L.splice(k,1); } }
+    mainInst.set(j.item,a); if(!mainRows.has(a)) mainRows.set(a,[]); mainRows.get(a).push(j.item); });
+  try{ if(WS.statusColors) bxApply(false); }catch(e){} }
 function corrInsts(j,have){ const out=[]; if(!M3) return out; const c=M3.rowCent.get(j.item)||corrCent(j); if(!c) return out;
   const names=new Set(have.map(a=>M3.instName[a])); const T=M3.T, p=new T.Vector3(c[0],c[1],c[2]);
-  (String(j.tagj).match(/\b1[12]\d\d[A-Z]\b/g)||[]).forEach(m=>{ if(names.has(m)) return; let best=null,bd=4.0;
+  (String(j.tagj).match(/\b[A-Z]?_?\d{2,5}[A-Z]{1,2}\b/g)||[]).forEach(m=>{ if(names.has(m)) return; let best=null,bd=4.0;
     for(const ak in M3.instName){ const a=+ak; if(M3.instName[a]!==m) continue; const d=m3InstBox(new Set([a])).distanceToPoint(p); if(d<bd){ bd=d; best=a; } } if(best!=null){ out.push(best); names.add(m); } });
   return out; }
 // junta sem parafuso no modelo: centro aproximado pela primeira peça do TAG original
-function corrCent(j){ if(!M3) return null; const ms=(String(j._o?j._o.tagj:j.tagj).match(/\b1[12]\d\d[A-Z]\b/g)||[]); for(const m of ms){ for(const ak in M3.instName){ const a=+ak; if(M3.instName[a]!==m) continue; const b=m3InstBox(new Set([a])); if(!b.isEmpty()){ const v=b.getCenter(new M3.T.Vector3()); return [v.x,v.y,v.z]; } } } return null; }
+function corrCent(j){ if(!M3) return null; const ms=(String(j._o?j._o.tagj:j.tagj).match(/\b[A-Z]?_?\d{2,5}[A-Z]{1,2}\b/g)||[]); for(const m of ms){ for(const ak in M3.instName){ const a=+ak; if(M3.instName[a]!==m) continue; const b=m3InstBox(new Set([a])); if(!b.isEmpty()){ const v=b.getCenter(new M3.T.Vector3()); return [v.x,v.y,v.z]; } } } return null; }
 // camada "Correções" no 3D: azul = corrigida, laranja = confirmada
 function m3CorrLayer(on){ if(!M3) return; WS.corrLayer=on; $('#vcorr').classList.toggle('on',on);
   if(!on){ if(!WS.statusColors){ M3.mk.count=0; M3.mk.instanceMatrix.needsUpdate=true; } return; }
