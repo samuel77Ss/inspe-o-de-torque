@@ -4385,6 +4385,13 @@ function bxApply(fit){
   neRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'ne'); });
   subRows.forEach(j=>{ const a=mainInst.get(j.item); if(a!=null) BX.instSt.set(a,'sub'); });
   rows.forEach(j=>{ if(isSub(j)) return; const a=mainInst.get(j.item); if(a==null) return; const falta=(mainRows.get(a)||[]).some(i=>!S.insp[i]); BX.instSt.set(a, falta?'pc':'ok'); });
+  // 30/12/2026: viga = ligações das DUAS PONTAS dela (posição dos parafusos), esteja ela em 1º ou 2º lugar na TAG; ligação que chega no meio da viga não conta
+  try{ const OWN=window.__OWN||{}, rs=new Set(rows.map(j=>j.item));
+    Object.entries(OWN).forEach(([a0,ends])=>{ const a=M3.REP.get(+a0)??(+a0);
+      const its=[...new Set(ends.flat().concat((mainRows.get(a)||[]).filter(i=>CORR[i]&&CORR[i].tipo==='corrigida')))].filter(i=>{ const j=byItem.get(i); return j&&projOK(j)&&!isSub(j); });
+      if(!its.length) return;
+      if(its.some(i=>rs.has(i))) BX.instSt.set(a, its.some(i=>!S.insp[i])?'pc':'ok');
+      else if(['ok','pc'].includes(BX.instSt.get(a))){ BX.instSt.delete(a); if(showP&&its.some(i=>!S.insp[i]&&!NE[i])) BX.instSt.set(a,'pd'); } }); }catch(e){ console.warn('OWN',e); }
   // 29/12/2026: peça só fica verde com baixa dela mesma (é a peça da baixa da junta); peça que só entra como apoio/ligada não herda a cor das juntas vizinhas
   const T=M3.T, mk=M3.mk, m4=new T.Matrix4(), cG=new T.Color(0x1FD86A), cO=new T.Color(0xF5B342); let n=0; M3.mkItems=[]; let sem=0;
   const MKN=mk.instanceMatrix.count, B=M3.bolts, usado=new Set();
